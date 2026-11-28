@@ -1,0 +1,1 @@
+<a href="{{ route('riset.index') }}">Riset</a>

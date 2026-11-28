@@ -6,7 +6,7 @@ return [
 
     'paths' => [
         '/',
-        '/riset',
+        // '/riset',
         // '/riset/vggt-historical-site-reconstruction',
     ],
 

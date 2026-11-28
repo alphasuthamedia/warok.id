@@ -3,7 +3,7 @@
 use App\Http\Controllers\RisetController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => 'halo bos ' . now()->format('h:i:s A T; l, j:F:Y.'));
+Route::get('/', fn () => view('home'));
 
 Route::prefix('/riset')->name("riset.")->group(function () {
     Route::get('/', [RisetController::class, 'index'])

@@ -37,10 +37,20 @@ jobs:
         with:
           context: .
           file: Containerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Containerfile
           target: pages
           outputs: type=local,dest=site
           cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       - run: cp -r site/build public/build
 
@@ -60,16 +70,6 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
-
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: Containerfile
-          push: true
-          tags: |
-            ${{ env.IMAGE }}:latest
-            ${{ env.IMAGE }}:${{ github.sha }}
-          cache-from: type=gha
 
   pages:
     needs: build
