@@ -25,25 +25,6 @@ jobs:
         with:
           lfs: true
 
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: "8.6"
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "26"
-          cache: npm
-
-      - run: composer install --no-interaction
-      - run: npm ci
-
-      - run: APP_KEY=base64:$(openssl rand -base64 32) php artisan export
-        env:
-          APP_NAME: "Sutha's Workshop"
-          APP_URL: https://static.warokponorogo.id
-          SESSION_DRIVER: array
-          CACHE_STORE: array
-
       - uses: docker/setup-buildx-action@v3
 
       - uses: docker/login-action@v3
@@ -61,7 +42,20 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - run: cp -r site/build/. dist/build/
+      - run: cp -r site/build public/build
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.6"
+
+      - run: composer install --no-interaction
+
+      - run: APP_KEY=base64:$(openssl rand -base64 32) php artisan export --skip-before
+        env:
+          APP_NAME: "Sutha's Workshop"
+          APP_URL: https://static.warokponorogo.id
+          SESSION_DRIVER: array
+          CACHE_STORE: array
 
       - uses: actions/upload-pages-artifact@v3
         with:
