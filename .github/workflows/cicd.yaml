@@ -63,7 +63,7 @@ jobs:
       - run: APP_KEY=base64:$(openssl rand -base64 32) php artisan export --skip-before
         env:
           APP_NAME: "Sutha's Workshop"
-          APP_URL: https://static.warokponorogo.id
+          APP_URL: https://warok.id
           SESSION_DRIVER: array
           CACHE_STORE: array
 
