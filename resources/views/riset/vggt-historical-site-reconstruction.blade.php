@@ -1075,7 +1075,7 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
             <li><a href="https://github.com/alphasuthamedia/vggt" class="underline">This experiment: videos, sampled frames, external photos, color normalization, sky removal, and the VGGT-to-mesh pipeline</a></li>
         </ul>
 
-        <p class="mt-6 font-bold font-sans text-base">Background (start here if the References is hard to follow 😁 / happends to me as well btw..)</p>
+        <p class="mt-6 font-bold font-sans text-base">Background (start here if the References is hard to follow 😁 / happens to me as well btw..)</p>
         <ul class="mt-2 list-disc pl-6 space-y-1">
             <li>Hartley &amp; Zisserman, <em>Multiple View Geometry in Computer Vision</em>, 2nd ed., 2004 (parallax, camera model)</li>
             <li>Schönberger &amp; Frahm, "Structure-from-Motion Revisited", CVPR 2016 (COLMAP)</li>
