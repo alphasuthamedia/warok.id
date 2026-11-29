@@ -1061,8 +1061,8 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
             Thanks to <a href="https://www.linkedin.com/in/ikhsanul-habibie-b15892312/" class="underline" target="_blank">Dr.-Ing. Ikhsanul Habibie</a>
             (<a href="mailto:abie.ikhsan@gmail.com" class="underline">abie.ikhsan@gmail.com</a>)
             for supervising this work, and to <a href="https://frontiers.ui.ac.id/mlcv/" class="underline" target="_blank">MLCV Lab, Fasilkom UI</a>
-            for taking me in as a research assistant, 31 August to 16 October 2026.
-            Thanks also to Muhammad Amir Rizki Hidayat for helping collect the dataset.
+            for taking me in as a research assistant, 24 August to 12 November 2026.
+            Thanks also to <a href="mailto:amirrizki.ar@gmail.com">Muhammad Amir Rizki Hidayat</a> for helping collect the dataset.
         </p>
 
         <!-- ================= REFERENCES ================= -->
