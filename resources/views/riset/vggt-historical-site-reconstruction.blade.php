@@ -85,7 +85,7 @@
 
         <p class="mt-4">
                 Looks off? Looks good? Tell me in
-                <a href="https://forms.gle/Nitq2gB5fBHvXCpy9" class="underline" target="_blank">Help me judge it: there is no ground truth, so your eyes count.</a>.
+                <a href="https://forms.gle/Nitq2gB5fBHvXCpy9" class="text-xl underline warna-berganti" target="_blank">Help me judge it: there is no ground truth, so your eyes count.</a>.
             </p>
     </div>
 
