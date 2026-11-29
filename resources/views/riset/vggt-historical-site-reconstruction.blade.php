@@ -907,8 +907,7 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
         <h3 class="mt-12 text-xl font-bold font-sans">Every Run in 3D</h3>
 
         <p class="mt-4">
-            All 41 meshes, as they came out. Pick a run below; only that one is downloaded.
-            The 480-frame runs are the plain set only.
+            Give it a try
         </p>
 
         @php
