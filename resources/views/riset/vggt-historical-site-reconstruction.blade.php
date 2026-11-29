@@ -80,8 +80,8 @@
                 </figcaption>
             </figure>
         </div>
-        
-        <p class="mt-2">
+
+        <p class="mt-4">
                 Looks off? Looks good? Tell me in
                 <a href="https://forms.gle/Nitq2gB5fBHvXCpy9" class="underline" target="_blank">Help me judge it: there is no ground truth, so your eyes count.</a>.
             </p>
