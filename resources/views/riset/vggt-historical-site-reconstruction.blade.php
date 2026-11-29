@@ -56,26 +56,28 @@
         <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
             <figure>
                 <model-viewer
-                    src="{{ asset('riset/vggt-historical-site-reconstruction/diponegoro-monas-n-15.glb') }}"
+                    src="{{ asset('riset/vggt-historical-site-reconstruction/runs/norm/diponegoro-15.glb') }}"
+                    loading="lazy"
                     alt="3D mesh of the Pangeran Diponegoro statue, color normalized, 15 frames"
                     camera-controls auto-rotate shadow-intensity="1" interaction-prompt="auto" interaction-prompt-threshold="1500"
                     camera-orbit="290deg 75deg 15%"
                     class="w-full h-96 bg-gray-100"
                 ></model-viewer>
-                <figcaption class="mt-2 text-base font-sans text-gray-600">
+                <figcaption class="mt-2 text-base text-gray-600">
                     <strong class="text-black">Color normalized, 15 frames.</strong> Best result (in terms of 3d shape, writer's choice).
                 </figcaption>
             </figure>
 
             <figure>
                 <model-viewer
-                    src="{{ asset('riset/vggt-historical-site-reconstruction/diponegoro-monas-30.glb') }}"
+                    src="{{ asset('riset/vggt-historical-site-reconstruction/runs/plain/diponegoro-30.glb') }}"
+                    loading="lazy"
                     alt="3D mesh of the Pangeran Diponegoro statue, plain frames, 30 frames"
                     camera-controls auto-rotate shadow-intensity="1" interaction-prompt="auto" interaction-prompt-threshold="1500"
                     camera-orbit="290deg 75deg 15%"
                     class="w-full h-96 bg-gray-100"
                 ></model-viewer>
-                <figcaption class="mt-2 text-base font-sans text-gray-600">
+                <figcaption class="mt-2 text-base text-gray-600">
                     <strong class="text-black">Plain frames, 30 frames.</strong> Second best.
                 </figcaption>
             </figure>
@@ -220,7 +222,7 @@ flowchart LR
             $$ f\big( (I_i)_{i=1}^{N} \big) = \big( \mathbf{g}_i,\; D_i,\; P_i,\; T_i \big)_{i=1}^{N} $$
         </div>
 
-        <table class="mt-4 w-full border text-base font-sans">
+        <table class="mt-4 w-full border text-base">
             <tr class="bg-gray-100">
                 <th class="border p-2 text-left">Output</th>
                 <th class="border p-2 text-left">Shape</th>
@@ -318,7 +320,7 @@ flowchart TB
             </p>
         </div>
 
-        <table class="mt-4 w-full border text-base font-sans">
+        <table class="mt-4 w-full border text-base">
             <tr class="bg-gray-100">
                 <th class="border p-2 text-left"></th>
                 <th class="border p-2 text-left">Frame attention</th>
@@ -538,7 +540,7 @@ flowchart TB
             </p>
         </div>
 
-        <p class="mt-6"><strong>Camera loss.</strong></p>
+        <p class="mt-6 font-sans"><strong>Camera loss.</strong></p>
 
         <div class="my-4 overflow-x-auto">
             $$ \mathcal{L}_{\text{camera}} = \sum_{i=1}^{N} \big\| \hat{\mathbf{g}}_i - \mathbf{g}_i \big\|_{\epsilon} $$
@@ -554,7 +556,7 @@ flowchart TB
 
         <p>Squared for small errors (smooth), linear for large ones (a few bad samples cannot dominate).</p>
 
-        <p class="mt-6"><strong>Depth loss.</strong></p>
+        <p class="mt-6 font-sans"><strong>Depth loss.</strong></p>
 
         <div class="my-4 overflow-x-auto">
             $$ \mathcal{L}_{\text{depth}} = \sum_{i=1}^{N}
@@ -573,7 +575,7 @@ flowchart TB
 
         <p class="mt-6"><strong>Point-map loss.</strong> Same form as depth, with \(\hat{P}_i, P_i, \Sigma^{P}_i\).</p>
 
-        <p class="mt-6"><strong>Track loss.</strong></p>
+        <p class="mt-6 font-sans"><strong>Track loss.</strong></p>
 
         <div class="my-4 overflow-x-auto">
             $$ \mathcal{L}_{\text{track}} = \sum_{j=1}^{M} \sum_{i=1}^{N} \big\| \mathbf{y}_{j,i} - \hat{\mathbf{y}}_{j,i} \big\| $$
@@ -634,21 +636,38 @@ flowchart TB
         <div class="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
             <figure>
                 <img src="{{ asset('riset/vggt-historical-site-reconstruction/data-bundaran-hi.webp') }}" alt="Video frame of Bundaran HI at night" loading="lazy" width="900" height="1200" class="w-full h-auto bg-gray-100">
-                <figcaption class="mt-2 text-base font-sans text-gray-600">Bundaran HI, video frame</figcaption>
+                <figcaption class="mt-2 text-base text-gray-600">Bundaran HI, video frame</figcaption>
             </figure>
             <figure>
                 <img src="{{ asset('riset/vggt-historical-site-reconstruction/data-monas.webp') }}" alt="Video frame of Monas" loading="lazy" width="900" height="1200" class="w-full h-auto bg-gray-100">
-                <figcaption class="mt-2 text-base font-sans text-gray-600">Monas, video frame</figcaption>
+                <figcaption class="mt-2 text-base text-gray-600">Monas, video frame</figcaption>
             </figure>
             <figure>
                 <img src="{{ asset('riset/vggt-historical-site-reconstruction/data-diponegoro.webp') }}" alt="Video frame of the Pangeran Diponegoro statue" loading="lazy" width="900" height="1200" class="w-full h-auto bg-gray-100">
-                <figcaption class="mt-2 text-base font-sans text-gray-600">Diponegoro, video frame</figcaption>
+                <figcaption class="mt-2 text-base text-gray-600">Diponegoro, video frame</figcaption>
             </figure>
             <figure>
                 <img src="{{ asset('riset/vggt-historical-site-reconstruction/data-monas-external.webp') }}" alt="External aerial photo of Monas" loading="lazy" width="900" height="1200" class="w-full h-auto bg-gray-100">
-                <figcaption class="mt-2 text-base font-sans text-gray-600">Monas, external photo</figcaption>
+                <figcaption class="mt-2 text-base text-gray-600">Monas, external photo</figcaption>
             </figure>
         </div>
+
+        <h3 class="mt-12 text-xl font-bold font-sans">Input Frames</h3>
+
+        <p class="mt-4">
+            What VGGT actually sees. The 15-frame sets, one sharpest frame per interval, in walking order.
+            Diponegoro fills the frame. Bundaran HI and Monas do not: mostly sky, plaza, and night lights.
+        </p>
+
+        @foreach (['diponegoro' => 'Diponegoro statue', 'bundaran-hi' => 'Bundaran HI', 'monas' => 'Monas'] as $set => $label)
+            <p class="mt-8 font-sans font-bold">{{ $label }}, 15 frames</p>
+            <div class="mt-2 grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-2">
+                @foreach (range(1, 15) as $i)
+                    <img src="{{ asset(sprintf('riset/vggt-historical-site-reconstruction/frames/%s/%03d.webp', $set, $i)) }}"
+                         alt="{{ $label }}, frame {{ $i }} of 15" loading="lazy" width="480" height="853" class="w-full h-auto bg-gray-100">
+                @endforeach
+            </div>
+        @endforeach
 
         @php
             $videos = [
@@ -665,11 +684,30 @@ flowchart TB
                 @foreach ($videos as $file => $label)
                     <figure>
                         <video src="{{ asset("riset/vggt-historical-site-reconstruction/{$file}") }}" controls muted loop playsinline preload="metadata" class="w-full h-auto bg-gray-100"></video>
-                        <figcaption class="mt-2 text-base font-sans text-gray-600">{{ $label }}, walk-around (excerpt)</figcaption>
+                        <figcaption class="mt-2 text-base text-gray-600">{{ $label }}, walk-around (excerpt)</figcaption>
                     </figure>
                 @endforeach
             </div>
         @endif
+
+        <h3 class="mt-12 text-xl font-bold font-sans">Color Normalization, Before and After</h3>
+
+        <p class="mt-4">
+            Same frame, before and after histogram matching (step 3 below). The change is small on purpose:
+            it only evens out exposure and white balance between frames. Shapes and shadows stay the same.
+        </p>
+
+        <div class="mt-8 grid grid-cols-2 md:grid-cols-6 gap-2">
+            @foreach (['diponegoro' => 'Diponegoro', 'bundaran-hi' => 'Bundaran HI', 'monas' => 'Monas'] as $set => $label)
+                @foreach (['plain' => 'plain', 'normalized' => 'normalized'] as $kind => $kindLabel)
+                    <figure>
+                        <img src="{{ asset("riset/vggt-historical-site-reconstruction/colornorm-{$set}-{$kind}.webp") }}"
+                             alt="{{ $label }}, frame 8, {{ $kindLabel }}" loading="lazy" width="720" height="1280" class="w-full h-auto bg-gray-100">
+                        <figcaption class="mt-2 text-base text-gray-600">{{ $label }}, {{ $kindLabel }}</figcaption>
+                    </figure>
+                @endforeach
+            @endforeach
+        </div>
 
         <h3 class="mt-12 text-xl font-bold font-sans">Pipeline</h3>
 
@@ -687,7 +725,7 @@ flowchart TB
 
 @verbatim
         <div class="space-y-4">
-            <p class="mt-8"><strong>1. Frame sampling</strong> <span class="font-mono text-base text-gray-600">video360_ke_foto.ipynb</span></p>
+            <p class="mt-8 font-sans"><strong>1. Frame sampling</strong> <span class="font-mono text-base text-gray-600">video360_ke_foto.ipynb</span></p>
             <p>
                 A walk-around video has thousands of nearly identical frames, many blurred by motion.
                 I split the video into N equal intervals and keep only the sharpest frame of each.
@@ -710,14 +748,14 @@ for i in range(total):
                 <li>Bundaran HI: 13,923 frames (232 s at 60 fps). For 15 photos, one pick per 928 frames.</li>
             </ul>
 
-            <p class="mt-8"><strong>2. Stitching the Monas video</strong> <span class="font-mono text-base text-gray-600">append_monas.ipynb</span></p>
+            <p class="mt-8 font-sans"><strong>2. Stitching the Monas video</strong> <span class="font-mono text-base text-gray-600">append_monas.ipynb</span></p>
             <p>Monas was filmed in three clips. I join them into one video before sampling.</p>
             <pre class="mt-2 overflow-x-auto bg-gray-100 p-4 font-mono text-sm leading-snug"><code>tulis("monas-1.mp4")
 tulis("monas-2.mp4")
 tulis("monas-3-reversed.mp4", balik=True)   # written back to front
 # every frame is resized to 1080 × 1920 (portrait)</code></pre>
 
-            <p class="mt-8"><strong>3. Color normalization</strong> <span class="font-mono text-base text-gray-600">01_color_normalization.ipynb</span></p>
+            <p class="mt-8 font-sans"><strong>3. Color normalization</strong> <span class="font-mono text-base text-gray-600">01_color_normalization.ipynb</span></p>
             <p>
                 Exposure and white balance drift while filming, so the same surface can look different between frames.
                 I reshape every frame's colors to match one reference frame.
@@ -729,7 +767,7 @@ result = match_histograms(image, reference, channel_axis=-1)</code></pre>
                 <li>It changes color only. Geometry, shadows, and lighting direction stay the same.</li>
             </ul>
 
-            <p class="mt-8"><strong>4. VGGT forward pass</strong> <span class="font-mono text-base text-gray-600">vggt_to_mesh.ipynb</span></p>
+            <p class="mt-8 font-sans"><strong>4. VGGT forward pass</strong> <span class="font-mono text-base text-gray-600">vggt_to_mesh.ipynb</span></p>
             <pre class="mt-2 overflow-x-auto bg-gray-100 p-4 font-mono text-sm leading-snug"><code>model = VGGT.from_pretrained("facebook/VGGT-1B").to("cuda").eval()
 model.track_head = None        # not needed for a 3D model
 model.point_head = None        # use depth + camera instead (more accurate)
@@ -749,7 +787,7 @@ conf  = pred["depth_conf"]     # Σ^D, per pixel (≥ 1)</code></pre>
                     <span class="font-mono text-base">pose_encoding_to_extri_intri</span> turns them into \([R \mid \mathbf{t}]\) and \(K\), using the image size.</li>
             </ul>
 
-            <p class="mt-8"><strong>5. Depth to points, filtered by confidence</strong></p>
+            <p class="mt-8 font-sans"><strong>5. Depth to points, filtered by confidence</strong></p>
             <pre class="mt-2 overflow-x-auto bg-gray-100 p-4 font-mono text-sm leading-snug"><code>pts  = unproject_depth_map_to_point_map(depth, extr, intr)   # (S, H, W, 3)
 keep = conf > np.percentile(conf, 50)                         # top 50% most confident
 points, colors = pts[keep], rgb[keep]                         # flat list of (x, y, z)</code></pre>
@@ -758,7 +796,7 @@ points, colors = pts[keep], rgb[keep]                         # flat list of (x,
                 <li>Instead of a fixed \(\tau\), I keep the most confident half of all pixels across all photos.</li>
             </ul>
 
-            <p class="mt-8"><strong>6. Sky removal</strong> <span class="font-mono text-base text-gray-600">vggt_to_mesh.ipynb</span> <span class="text-base text-gray-600">(Monas runs only)</span></p>
+            <p class="mt-8 font-sans"><strong>6. Sky removal</strong> <span class="font-mono text-base text-gray-600">vggt_to_mesh.ipynb</span> <span class="text-base text-gray-600">(Monas runs only)</span></p>
             <p>
                 A sky segmentation model marks which pixels are sky. Those pixels are painted white <strong>before</strong> VGGT,
                 so the model never sees the sky, and they are dropped again from the point cloud afterwards.
@@ -786,7 +824,7 @@ keep &amp;= ~sky</code></pre>
                 <li>White is a neutral choice: with <span class="font-mono text-base">mode="pad"</span>, VGGT already fills the padding with a plain color.</li>
             </ul>
 
-            <p class="mt-8"><strong>7. Remember which camera saw each point</strong></p>
+            <p class="mt-8 font-sans"><strong>7. Remember which camera saw each point</strong></p>
             <pre class="mt-2 overflow-x-auto bg-gray-100 p-4 font-mono text-sm leading-snug"><code>cams = -np.einsum("sji,sj->si", R, t)      # camera centers: C = −Rᵀ t
 view = (cams[:, None, None] - pts)[keep]     # direction: point → its camera</code></pre>
             <ul class="list-disc pl-6 space-y-1">
@@ -794,7 +832,7 @@ view = (cams[:, None, None] - pts)[keep]     # direction: point → its camera</
                 <li>This direction is needed later to decide which side of the surface faces outward.</li>
             </ul>
 
-            <p class="mt-8"><strong>8. Clean the point cloud</strong></p>
+            <p class="mt-8 font-sans"><strong>8. Clean the point cloud</strong></p>
             <pre class="mt-2 overflow-x-auto bg-gray-100 p-4 font-mono text-sm leading-snug"><code>pcd = pcd.voxel_down_sample(size / 1000)          # merge points inside small cubes
 pcd, _ = pcd.remove_statistical_outlier(20, 2.0)    # drop floating points</code></pre>
             <ul class="list-disc pl-6 space-y-1">
@@ -802,7 +840,7 @@ pcd, _ = pcd.remove_statistical_outlier(20, 2.0)    # drop floating points</code
                 <li><em>Statistical outlier removal</em>: a point is dropped if its average distance to its 20 nearest neighbors is more than 2 standard deviations above normal.</li>
             </ul>
 
-            <p class="mt-8"><strong>9. Build the mesh</strong></p>
+            <p class="mt-8 font-sans"><strong>9. Build the mesh</strong></p>
             <pre class="mt-2 overflow-x-auto bg-gray-100 p-4 font-mono text-sm leading-snug"><code>pcd.estimate_normals()
 n[(n * view).sum(1) &lt; 0] *= -1                # flip normals that point away from the camera
 
@@ -816,7 +854,7 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
                 <li>Poisson also fills areas with no data. <span class="font-mono text-base">dens</span> counts how many real points support each vertex; the weakest 5% are removed, then the mesh is cut to the point cloud's bounding box.</li>
             </ul>
 
-            <p class="mt-8"><strong>10. Export</strong></p>
+            <p class="mt-8 font-sans"><strong>10. Export</strong></p>
             <pre class="mt-2 overflow-x-auto bg-gray-100 p-4 font-mono text-sm leading-snug"><code>vertices * [1, -1, -1]      # OpenCV (y down, z forward) → glTF (y up, z back)</code></pre>
             <p>Without this flip the model opens upside down in <span class="font-mono text-base">model-viewer</span>, three.js, or Blender.</p>
         </div>
@@ -827,7 +865,7 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
         <p class="mt-4">Numbers are frame counts. Green marks a usable model; darker is better.</p>
 
         <div class="mt-4 overflow-x-auto">
-        <table class="w-full border text-base font-sans text-center">
+        <table class="w-full border text-base text-center">
             <tr class="bg-gray-100">
                 <th class="border p-2 text-left">Plain</th>
                 <th class="border p-2">15</th><th class="border p-2">30</th><th class="border p-2">60</th>
@@ -866,6 +904,64 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
             <li>✓ = worked, <span class="text-red-600">✗</span> = failed, - = not run. Green = the two best results; darker is better.</li>
         </ul>
 
+        <h3 class="mt-12 text-xl font-bold font-sans">Every Run in 3D</h3>
+
+        <p class="mt-4">
+            All 41 meshes, as they came out. Pick a run below; only that one is downloaded.
+            The 480-frame runs are the plain set only.
+        </p>
+
+        @php
+            $runVariants = [
+                'plain'    => ['Plain', [15, 30, 60, 120, 240, 360, 480], ['diponegoro', 'hi', 'monas']],
+                'norm'     => ['Color normalized', [15, 30, 60, 120], ['diponegoro', 'hi', 'monas']],
+                'norm-sky' => ['Color normalized + sky removal', [15, 30, 60, 120], ['monas']],
+                'sky-ext'  => ['Sky removal + external photos', ['4+59', '60+59', '60+59-n', '4+59-n'], ['monas']],
+            ];
+            $runSubjects = ['diponegoro' => 'Diponegoro', 'hi' => 'Bundaran HI', 'monas' => 'Monas'];
+            $runUrl = fn ($dir, $subject, $frames) => asset("riset/vggt-historical-site-reconstruction/runs/{$dir}/{$subject}-{$frames}.glb");
+        @endphp
+
+        <figure class="mt-8">
+            <model-viewer id="run-viewer"
+                src="{{ $runUrl('norm', 'diponegoro', 15) }}"
+                alt="3D mesh of the selected run"
+                camera-controls loading="lazy" interaction-prompt="none"
+                class="w-full h-[28rem] bg-gray-100"></model-viewer>
+            <figcaption id="run-label" class="mt-2 text-base text-gray-600">Diponegoro, color normalized, 15 frames</figcaption>
+        </figure>
+
+        <div class="mt-6 space-y-6 font-sans text-sm">
+            @foreach ($runVariants as $dir => [$variantLabel, $frameSets, $subjects])
+                <div>
+                    <p class="font-bold">{{ $variantLabel }}</p>
+                    @foreach ($subjects as $subject)
+                        <div class="mt-2 flex flex-wrap items-center gap-2">
+                            <span class="w-28 text-gray-600">{{ $runSubjects[$subject] }}</span>
+                            @foreach ($frameSets as $frames)
+                                @php $framesLabel = str_replace(['-n', '+'], [' N', ' + '], $frames); @endphp
+                                <button type="button" data-run @if ($dir === 'norm' && $subject === 'diponegoro' && $frames === 15) data-active @endif
+                                    data-src="{{ $runUrl($dir, $subject, $frames) }}"
+                                    data-label="{{ $runSubjects[$subject] }}, {{ strtolower($variantLabel) }}, {{ $framesLabel }} frames"
+                                    class="border border-gray-300 px-3 py-1 hover:bg-gray-100 data-[active]:bg-black data-[active]:text-white">{{ $framesLabel }}</button>
+                            @endforeach
+                        </div>
+                    @endforeach
+                </div>
+            @endforeach
+        </div>
+
+        <script>
+            document.querySelectorAll('[data-run]').forEach((button) => {
+                button.addEventListener('click', () => {
+                    document.querySelectorAll('[data-run]').forEach((b) => b.removeAttribute('data-active'));
+                    button.setAttribute('data-active', '');
+                    document.getElementById('run-viewer').src = button.dataset.src;
+                    document.getElementById('run-label').textContent = button.dataset.label;
+                });
+            });
+        </script>
+
         <h3 class="mt-12 text-xl font-bold font-sans">More Frames Did Not Help</h3>
 
         <p class="mt-4">
@@ -876,15 +972,15 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
         <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
             <figure>
                 <img src="{{ asset('riset/vggt-historical-site-reconstruction/diponegoro-15.webp') }}" alt="Diponegoro statue reconstruction from 15 frames" loading="lazy" width="1200" height="900" class="w-full h-auto bg-gray-100">
-                <figcaption class="mt-2 text-base font-sans text-gray-600">Plain, 15 frames</figcaption>
+                <figcaption class="mt-2 text-base text-gray-600">Plain, 15 frames</figcaption>
             </figure>
             <figure>
                 <img src="{{ asset('riset/vggt-historical-site-reconstruction/diponegoro-60.webp') }}" alt="Diponegoro statue reconstruction from 60 frames" loading="lazy" width="1200" height="900" class="w-full h-auto bg-gray-100">
-                <figcaption class="mt-2 text-base font-sans text-gray-600">Plain, 60 frames</figcaption>
+                <figcaption class="mt-2 text-base text-gray-600">Plain, 60 frames</figcaption>
             </figure>
             <figure>
                 <img src="{{ asset('riset/vggt-historical-site-reconstruction/diponegoro-360.webp') }}" alt="Diponegoro statue reconstruction from 360 frames" loading="lazy" width="1200" height="900" class="w-full h-auto bg-gray-100">
-                <figcaption class="mt-2 text-base font-sans text-gray-600">Plain, 360 frames (A100)</figcaption>
+                <figcaption class="mt-2 text-base text-gray-600">Plain, 360 frames (A100)</figcaption>
             </figure>
         </div>
 
@@ -904,28 +1000,28 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
 
         <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
             <figure>
-                <model-viewer src="{{ asset('riset/vggt-historical-site-reconstruction/hi-30.glb') }}"
+                <model-viewer src="{{ asset('riset/vggt-historical-site-reconstruction/runs/plain/hi-30.glb') }}"
                     alt="Failed reconstruction of Bundaran HI, plain, 30 frames"
                     camera-controls auto-rotate loading="lazy" interaction-prompt="auto" interaction-prompt-threshold="1500" class="w-full h-80 bg-gray-100"></model-viewer>
-                <figcaption class="mt-2 text-base font-sans text-gray-600">Bundaran HI, plain, 30 frames</figcaption>
+                <figcaption class="mt-2 text-base text-gray-600">Bundaran HI, plain, 30 frames</figcaption>
             </figure>
             <figure>
-                <model-viewer src="{{ asset('riset/vggt-historical-site-reconstruction/hi-n-120.glb') }}"
+                <model-viewer src="{{ asset('riset/vggt-historical-site-reconstruction/runs/norm/hi-120.glb') }}"
                     alt="Failed reconstruction of Bundaran HI, color normalized, 120 frames"
                     camera-controls auto-rotate loading="lazy" interaction-prompt="auto" interaction-prompt-threshold="1500" class="w-full h-80 bg-gray-100"></model-viewer>
-                <figcaption class="mt-2 text-base font-sans text-gray-600">Bundaran HI, color normalized, 120 frames</figcaption>
+                <figcaption class="mt-2 text-base text-gray-600">Bundaran HI, color normalized, 120 frames</figcaption>
             </figure>
             <figure>
-                <model-viewer src="{{ asset('riset/vggt-historical-site-reconstruction/monas-30.glb') }}"
+                <model-viewer src="{{ asset('riset/vggt-historical-site-reconstruction/runs/plain/monas-30.glb') }}"
                     alt="Failed reconstruction of Monas, plain, 30 frames"
                     camera-controls auto-rotate loading="lazy" interaction-prompt="auto" interaction-prompt-threshold="1500" class="w-full h-80 bg-gray-100"></model-viewer>
-                <figcaption class="mt-2 text-base font-sans text-gray-600">Monas, plain, 30 frames</figcaption>
+                <figcaption class="mt-2 text-base text-gray-600">Monas, plain, 30 frames</figcaption>
             </figure>
             <figure>
-                <model-viewer src="{{ asset('riset/vggt-historical-site-reconstruction/monas-n-15.glb') }}"
+                <model-viewer src="{{ asset('riset/vggt-historical-site-reconstruction/runs/norm/monas-15.glb') }}"
                     alt="Failed reconstruction of Monas, color normalized, 15 frames"
                     camera-controls auto-rotate loading="lazy" interaction-prompt="auto" interaction-prompt-threshold="1500" class="w-full h-80 bg-gray-100"></model-viewer>
-                <figcaption class="mt-2 text-base font-sans text-gray-600">Monas, color normalized, 15 frames</figcaption>
+                <figcaption class="mt-2 text-base text-gray-600">Monas, color normalized, 15 frames</figcaption>
             </figure>
         </div>
 
@@ -940,11 +1036,11 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
         <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
             <figure>
                 <img src="{{ asset('riset/vggt-historical-site-reconstruction/monas-sky-removed-15.webp') }}" alt="Failed Monas reconstruction with sky removal, 15 frames" loading="lazy" width="1099" height="824" class="w-full h-auto bg-gray-100">
-                <figcaption class="mt-2 text-base font-sans text-gray-600">Sky removal, 15 frames. Ground only, the obelisk is a smear.</figcaption>
+                <figcaption class="mt-2 text-base text-gray-600">Sky removal, 15 frames. Ground only, the obelisk is a smear.</figcaption>
             </figure>
             <figure>
                 <img src="{{ asset('riset/vggt-historical-site-reconstruction/monas-sky-removed-external.webp') }}" alt="Failed Monas reconstruction with sky removal and external photos" loading="lazy" width="933" height="699" class="w-full h-auto bg-gray-100">
-                <figcaption class="mt-2 text-base font-sans text-gray-600">Sky removal + external photos. Several obelisks stacked on each other.</figcaption>
+                <figcaption class="mt-2 text-base text-gray-600">Sky removal + external photos. Several obelisks stacked on each other.</figcaption>
             </figure>
         </div>
 
@@ -1007,9 +1103,9 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
         <!-- ================= GLOSSARY ================= -->
         <h3 class="mt-16 text-xl font-bold font-sans">Symbol Glossary</h3>
 
-        <p class="mt-4 text-base font-sans text-gray-600">Only symbols specific to this page. Standard notation (indices, transpose, norms, gradients) is left out.</p>
+        <p class="mt-4 text-base text-gray-600">Only symbols specific to this page. Standard notation (indices, transpose, norms, gradients) is left out.</p>
 
-        <table class="mt-4 w-full border text-base font-sans">
+        <table class="mt-4 w-full border text-base">
             <tr class="bg-gray-100">
                 <th class="border p-2 text-left w-1/4">Symbol</th>
                 <th class="border p-2 text-left">Meaning</th>

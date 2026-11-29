@@ -19,7 +19,7 @@
         <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
             <figure>
                 <model-viewer
-                    src="{{ asset('riset/vggt-historical-site-reconstruction/diponegoro-monas-n-15.glb') }}"
+                    src="{{ asset('riset/vggt-historical-site-reconstruction/runs/norm/diponegoro-15.glb') }}"
                     alt="3D statue of Pangeran Diponegoro"
                     camera-controls
                     auto-rotate
