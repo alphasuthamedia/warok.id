@@ -63,7 +63,7 @@
                     class="w-full h-96 bg-gray-100"
                 ></model-viewer>
                 <figcaption class="mt-2 text-base font-sans text-gray-600">
-                    <strong class="text-black">Color normalized, 15 frames.</strong> Best result.
+                    <strong class="text-black">Color normalized, 15 frames.</strong> Best result (in terms of 3d shape, writer's choice).
                 </figcaption>
             </figure>
 
@@ -79,6 +79,11 @@
                     <strong class="text-black">Plain frames, 30 frames.</strong> Second best.
                 </figcaption>
             </figure>
+
+            <p class="mt-2">
+                Looks off? Looks good? Tell me in
+                <a href="https://forms.gle/Nitq2gB5fBHvXCpy9" class="underline" target="_blank">Help me judge it: there is no ground truth, so your eyes count.</a>.
+            </p>
         </div>
     </div>
 
@@ -858,7 +863,7 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
         <ul class="mt-4 list-disc pl-6 space-y-1 text-base">
             <li>"4 + 59" = 4 frames from the Monas video + 59 openly available photos of Monas. N = color normalized.</li>
             <li>Hardware: NVIDIA L40 for most runs; 240 frames and more needed an A100 (80 GB).</li>
-            <li>✓ = worked, <span class="text-red-600">✗</span> = failed, – = not run. Green = the two best results; darker is better.</li>
+            <li>✓ = worked, <span class="text-red-600">✗</span> = failed, - = not run. Green = the two best results; darker is better.</li>
         </ul>
 
         <h3 class="mt-12 text-xl font-bold font-sans">More Frames Did Not Help</h3>
