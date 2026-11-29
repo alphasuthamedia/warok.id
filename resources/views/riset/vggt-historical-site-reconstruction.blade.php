@@ -39,10 +39,6 @@
                 and I wrote a technical report about what I did and what came out. If something looks wrong,
                 it probably is, and I'd be glad to hear about it (contact me <a href="mailto:{{ config('whoami.email') }}" class="underline">here</a>).
             </p>
-            
-            <p class="text-base font-sans text-gray-600">
-                Scope: pretrained VGGT-1B as is. No fine-tuning, no bundle adjustment. No ground truth, so every result is judged by eye.
-            </p>
         </div>
     </div>
 
@@ -990,15 +986,6 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
             The best run used only 15 frames, inside the 2 to 24 range VGGT was trained on.
         </p>
 
-        <h3 class="mt-12 text-xl font-bold font-sans">Next</h3>
-
-        <ul class="mt-4 list-disc pl-6 space-y-1">
-            <li>Test the guesses one at a time. Crop frames so the monument fills them; film closer and from different heights.</li>
-            <li>Add bundle adjustment after VGGT.</li>
-            <li>Run COLMAP on the same frames for a baseline.</li>
-            <li>Measure something instead of eyeballing, e.g. reprojection error.</li>
-        </ul>
-
         <h3 class="mt-12 text-xl font-bold font-sans">Stack</h3>
 
         <ul class="mt-4 list-disc pl-6 space-y-1">
@@ -1088,7 +1075,7 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
             <li><a href="https://github.com/alphasuthamedia/vggt" class="underline">This experiment: videos, sampled frames, external photos, color normalization, sky removal, and the VGGT-to-mesh pipeline</a></li>
         </ul>
 
-        <p class="mt-6 font-bold font-sans text-base">Background</p>
+        <p class="mt-6 font-bold font-sans text-base">Background (start here if the References is hard to follow 😁 / happends to me as well btw..)</p>
         <ul class="mt-2 list-disc pl-6 space-y-1">
             <li>Hartley &amp; Zisserman, <em>Multiple View Geometry in Computer Vision</em>, 2nd ed., 2004 (parallax, camera model)</li>
             <li>Schönberger &amp; Frahm, "Structure-from-Motion Revisited", CVPR 2016 (COLMAP)</li>
