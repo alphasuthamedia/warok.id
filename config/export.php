@@ -14,13 +14,10 @@ return [
         'public' => '',
     ],
 
-    'exclude_file_patterns' => [
-        '/\.php$/',
-        '/mix-manifest\.json$/',
-        '/hot$/',
-        '/\.dev\.json$/',
-        '/\.htaccess$/',
-    ],
+    // 'exclude_file_patterns' => [
+    //     '/\.php$/',
+    //     '/\.htaccess$/',
+    // ],
 
     'before' => [
         'assets' => 'npm run build',

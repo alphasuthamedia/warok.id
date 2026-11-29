@@ -39,6 +39,10 @@
                 and I wrote a technical report about what I did and what came out. If something looks wrong,
                 it probably is, and I'd be glad to hear about it (contact me <a href="mailto:{{ config('whoami.email') }}" class="underline">here</a>).
             </p>
+            
+            <p class="text-base font-sans text-gray-600">
+                Scope: pretrained VGGT-1B as is. No fine-tuning, no bundle adjustment. No ground truth, so every result is judged by eye.
+            </p>
         </div>
     </div>
 
@@ -252,7 +256,7 @@ flowchart TB
             </p>
             <p>
                 Each photo is resized to a longest side of 518 px and cut into small square patches.
-                A pretrained image model, <a href="https://arxiv.org/pdf/2104.14294" class="underline">DINO</a>,
+                A pretrained image model, <a href="https://arxiv.org/abs/2304.07193" class="underline">DINOv2</a>,
                 turns every patch into a token:
             </p>
         </div>
@@ -611,6 +615,61 @@ flowchart TB
             </p>
         </div>
 
+        <h3 class="mt-12 text-xl font-bold font-sans">Data</h3>
+
+        <div class="mt-4 space-y-4">
+            <p>
+                No open heritage dataset fit VGGT well enough, so the data is mostly my own recordings.
+                Walk around the subject, phone filming the whole time.
+            </p>
+            <ul class="list-disc pl-6 space-y-1">
+                <li>Bundaran HI: one video, 13,923 frames (232 s at 60 fps). Filmed at night.</li>
+                <li>Monas: three clips, stitched into one (step 2 below).</li>
+                <li>Diponegoro: one video, close to the statue.</li>
+                <li>Monas, extra: 59 openly available photos. Different cameras, lenses, times of day.</li>
+            </ul>
+        </div>
+
+        <div class="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
+            <figure>
+                <img src="{{ asset('riset/vggt-historical-site-reconstruction/data-bundaran-hi.webp') }}" alt="Video frame of Bundaran HI at night" loading="lazy" width="900" height="1200" class="w-full h-auto bg-gray-100">
+                <figcaption class="mt-2 text-base font-sans text-gray-600">Bundaran HI, video frame</figcaption>
+            </figure>
+            <figure>
+                <img src="{{ asset('riset/vggt-historical-site-reconstruction/data-monas.webp') }}" alt="Video frame of Monas" loading="lazy" width="900" height="1200" class="w-full h-auto bg-gray-100">
+                <figcaption class="mt-2 text-base font-sans text-gray-600">Monas, video frame</figcaption>
+            </figure>
+            <figure>
+                <img src="{{ asset('riset/vggt-historical-site-reconstruction/data-diponegoro.webp') }}" alt="Video frame of the Pangeran Diponegoro statue" loading="lazy" width="900" height="1200" class="w-full h-auto bg-gray-100">
+                <figcaption class="mt-2 text-base font-sans text-gray-600">Diponegoro, video frame</figcaption>
+            </figure>
+            <figure>
+                <img src="{{ asset('riset/vggt-historical-site-reconstruction/data-monas-external.webp') }}" alt="External aerial photo of Monas" loading="lazy" width="900" height="1200" class="w-full h-auto bg-gray-100">
+                <figcaption class="mt-2 text-base font-sans text-gray-600">Monas, external photo</figcaption>
+            </figure>
+        </div>
+
+        @php
+            $videos = [
+                'walk-bundaran-hi.mp4' => 'Bundaran HI',
+                'walk-monas.mp4'       => 'Monas',
+                'walk-diponegoro.mp4'  => 'Diponegoro',
+            ];
+            $videos = array_filter($videos, fn ($v, $file) => file_exists(public_path("riset/vggt-historical-site-reconstruction/{$file}")), ARRAY_FILTER_USE_BOTH);
+        @endphp
+
+        @if ($videos)
+            <p class="mt-8">Raw input, trimmed. This is what VGGT gets, before frame sampling:</p>
+            <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                @foreach ($videos as $file => $label)
+                    <figure>
+                        <video src="{{ asset("riset/vggt-historical-site-reconstruction/{$file}") }}" controls muted loop playsinline preload="metadata" class="w-full h-auto bg-gray-100"></video>
+                        <figcaption class="mt-2 text-base font-sans text-gray-600">{{ $label }}, walk-around (excerpt)</figcaption>
+                    </figure>
+                @endforeach
+            </div>
+        @endif
+
         <h3 class="mt-12 text-xl font-bold font-sans">Pipeline</h3>
 
 <pre class="mermaid my-8 flex justify-center">
@@ -806,11 +865,41 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
             <li>✓ = worked, <span class="text-red-600">✗</span> = failed, – = not run. Green = the two best results; darker is better.</li>
         </ul>
 
+        <h3 class="mt-12 text-xl font-bold font-sans">More Frames Did Not Help</h3>
+
+        <p class="mt-4">
+            Diponegoro worked at every frame count. Going from 15 to 360 frames did not make it better:
+            more floating fragments, more washed-out patches on the statue. The two best runs use 15 and 30 frames.
+        </p>
+
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <figure>
+                <img src="{{ asset('riset/vggt-historical-site-reconstruction/diponegoro-15.webp') }}" alt="Diponegoro statue reconstruction from 15 frames" loading="lazy" width="1200" height="900" class="w-full h-auto bg-gray-100">
+                <figcaption class="mt-2 text-base font-sans text-gray-600">Plain, 15 frames</figcaption>
+            </figure>
+            <figure>
+                <img src="{{ asset('riset/vggt-historical-site-reconstruction/diponegoro-60.webp') }}" alt="Diponegoro statue reconstruction from 60 frames" loading="lazy" width="1200" height="900" class="w-full h-auto bg-gray-100">
+                <figcaption class="mt-2 text-base font-sans text-gray-600">Plain, 60 frames</figcaption>
+            </figure>
+            <figure>
+                <img src="{{ asset('riset/vggt-historical-site-reconstruction/diponegoro-360.webp') }}" alt="Diponegoro statue reconstruction from 360 frames" loading="lazy" width="1200" height="900" class="w-full h-auto bg-gray-100">
+                <figcaption class="mt-2 text-base font-sans text-gray-600">Plain, 360 frames (A100)</figcaption>
+            </figure>
+        </div>
+
         <h3 class="mt-12 text-xl font-bold font-sans">Failures: Bundaran HI and Monas</h3>
 
         <p class="mt-4">
-            Every run on these two scenes failed. Some examples:
+            Every run on these two scenes failed. The failures look different:
         </p>
+
+        <ul class="mt-4 list-disc pl-6 space-y-1">
+            <li><strong>Bundaran HI:</strong> hallucinated geometry. Disconnected patches of surface that look nothing like the monument.</li>
+            <li><strong>Monas:</strong> the obelisk is gone. What gets built is the grass and the plaza around it.</li>
+            <li><strong>Both:</strong> the video goes a full 360° around the subject, but the result covers only one sector, not a full ring.</li>
+        </ul>
+
+        <p class="mt-4">Some examples:</p>
 
         <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
             <figure>
@@ -839,6 +928,25 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
             </figure>
         </div>
 
+        <h3 class="mt-12 text-xl font-bold font-sans">Extra Attempts on Monas</h3>
+
+        <p class="mt-4">
+            Monas failed everywhere, so two more things were tried on it only.
+            First, sky removal: the sky dominates every frame, so take it out. Second, add the 59 external photos for more views.
+            Both still failed.
+        </p>
+
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <figure>
+                <img src="{{ asset('riset/vggt-historical-site-reconstruction/monas-sky-removed-15.webp') }}" alt="Failed Monas reconstruction with sky removal, 15 frames" loading="lazy" width="1099" height="824" class="w-full h-auto bg-gray-100">
+                <figcaption class="mt-2 text-base font-sans text-gray-600">Sky removal, 15 frames. Ground only, the obelisk is a smear.</figcaption>
+            </figure>
+            <figure>
+                <img src="{{ asset('riset/vggt-historical-site-reconstruction/monas-sky-removed-external.webp') }}" alt="Failed Monas reconstruction with sky removal and external photos" loading="lazy" width="933" height="699" class="w-full h-auto bg-gray-100">
+                <figcaption class="mt-2 text-base font-sans text-gray-600">Sky removal + external photos. Several obelisks stacked on each other.</figcaption>
+            </figure>
+        </div>
+
         <h3 class="mt-12 text-xl font-bold font-sans">Why It Likely Failed</h3>
 
         <p class="mt-4">
@@ -849,8 +957,15 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
             <li>
                 <strong>Most of the frame is sky and empty plaza.</strong>
                 Sky has no texture and no parallax, so it cannot be matched across photos. The monument covers only a small part of each frame.
-                Removing the sky before VGGT did not help either, in every Monas variant,
+                It fits the Monas result: the grass nearby, close and textured, gets built; the obelisk does not.
+                But removing the sky before VGGT did not help, in every Monas variant,
                 so the sky alone does not explain the failure.
+            </li>
+            <li>
+                <strong>The cameras never close the ring.</strong>
+                A full walk-around should give camera poses on a circle. The output covers one sector,
+                so frames from the far side got stacked onto the near side.
+                Likely the monument looks too similar from many sides, so VGGT cannot tell where each camera is.
             </li>
             <li>
                 <strong>Little parallax relative to the distance.</strong>
@@ -874,6 +989,24 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
             The statue is close, fills most of the frame, has rich texture, and the walk around it creates strong parallax.
             The best run used only 15 frames, inside the 2 to 24 range VGGT was trained on.
         </p>
+
+        <h3 class="mt-12 text-xl font-bold font-sans">Next</h3>
+
+        <ul class="mt-4 list-disc pl-6 space-y-1">
+            <li>Test the guesses one at a time. Crop frames so the monument fills them; film closer and from different heights.</li>
+            <li>Add bundle adjustment after VGGT.</li>
+            <li>Run COLMAP on the same frames for a baseline.</li>
+            <li>Measure something instead of eyeballing, e.g. reprojection error.</li>
+        </ul>
+
+        <h3 class="mt-12 text-xl font-bold font-sans">Stack</h3>
+
+        <ul class="mt-4 list-disc pl-6 space-y-1">
+            <li>Python in Jupyter notebooks. PyTorch for VGGT-1B in bfloat16.</li>
+            <li>OpenCV for video, sharpness, resizing. scikit-image for histogram matching. ONNX Runtime for sky segmentation.</li>
+            <li>Open3D for point cloud cleaning, normals, Poisson mesh.</li>
+            <li>NVIDIA L40 for most runs. NVIDIA A100 (80 GB) for 240 frames and up: global attention memory grows with \(N^2\).</li>
+        </ul>
     </div>
 
 
@@ -882,86 +1015,68 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
         <!-- ================= GLOSSARY ================= -->
         <h3 class="mt-16 text-xl font-bold font-sans">Symbol Glossary</h3>
 
+        <p class="mt-4 text-base font-sans text-gray-600">Only symbols specific to this page. Standard notation (indices, transpose, norms, gradients) is left out.</p>
+
         <table class="mt-4 w-full border text-base font-sans">
             <tr class="bg-gray-100">
                 <th class="border p-2 text-left w-1/4">Symbol</th>
                 <th class="border p-2 text-left">Meaning</th>
             </tr>
 
-            <tr class="bg-gray-50"><td class="border p-2 font-bold" colspan="2">Sizes and indices</td></tr>
+            <tr class="bg-gray-50"><td class="border p-2 font-bold" colspan="2">Sizes</td></tr>
             <tr><td class="border p-2">\(N\)</td><td class="border p-2">number of photos</td></tr>
-            <tr><td class="border p-2">\(i\)</td><td class="border p-2">photo index, \(1 \dots N\). Photo 1 is the reference</td></tr>
-            <tr><td class="border p-2">\(j\)</td><td class="border p-2">3D point index (bundle adjustment) or query point index (tracking)</td></tr>
-            <tr><td class="border p-2">\(H, W\)</td><td class="border p-2">image height and width, in pixels</td></tr>
             <tr><td class="border p-2">\(m\)</td><td class="border p-2">patch tokens per photo (depends on image size)</td></tr>
             <tr><td class="border p-2">\(n\)</td><td class="border p-2">all tokens per photo: \(n = 1 + 4 + m\)</td></tr>
-            <tr><td class="border p-2">\(C\)</td><td class="border p-2">channels: how many numbers make up one token or one feature vector</td></tr>
-            <tr><td class="border p-2">\(L\)</td><td class="border p-2">number of backbone layers (24)</td></tr>
-            <tr><td class="border p-2">\(M\)</td><td class="border p-2">number of query points in the track loss</td></tr>
+            <tr><td class="border p-2">\(C\)</td><td class="border p-2">channels: numbers per token or feature vector</td></tr>
+            <tr><td class="border p-2">\(L\)</td><td class="border p-2">backbone layers (24)</td></tr>
+            <tr><td class="border p-2">\(M\)</td><td class="border p-2">query points in the track loss</td></tr>
 
-            <tr class="bg-gray-50"><td class="border p-2 font-bold" colspan="2">Points and pixels</td></tr>
-            <tr><td class="border p-2">\(I_i\)</td><td class="border p-2">photo \(i\), shape \(3 \times H \times W\) (RGB)</td></tr>
-            <tr><td class="border p-2">\((u, v)\)</td><td class="border p-2">pixel position: column, row. Origin at the top-left corner</td></tr>
-            <tr><td class="border p-2">\(\mathbf{X}\)</td><td class="border p-2">a 3D point \((x, y, z)\)</td></tr>
-            <tr><td class="border p-2">\(\mathbf{X}_{\text{cam}}\)</td><td class="border p-2">a 3D point relative to one camera; \(z\) is how far in front of it</td></tr>
-            <tr><td class="border p-2">\(\mathbf{X}_{\text{world}}\)</td><td class="border p-2">a 3D point in the shared frame (photo 1's camera)</td></tr>
-            <tr><td class="border p-2">\(\mathbf{x}\), \(\mathbf{x}_{ij}\)</td><td class="border p-2">a 2D pixel position; \(\mathbf{x}_{ij}\) is where point \(j\) was found in photo \(i\)</td></tr>
-            <tr><td class="border p-2">\(\mathcal{X}\)</td><td class="border p-2">set of all true 3D points of a scene (used for normalization)</td></tr>
+            <tr class="bg-gray-50"><td class="border p-2 font-bold" colspan="2">Points</td></tr>
+            <tr><td class="border p-2">\(\mathbf{X}_{\text{cam}}\)</td><td class="border p-2">3D point relative to one camera; \(z\) is how far in front of it</td></tr>
+            <tr><td class="border p-2">\(\mathbf{X}_{\text{world}}\)</td><td class="border p-2">3D point in the shared frame (photo 1's camera)</td></tr>
+            <tr><td class="border p-2">\(\mathbf{x}_{ij}\)</td><td class="border p-2">where point \(j\) was found in photo \(i\)</td></tr>
+            <tr><td class="border p-2">\(\mathcal{X}\)</td><td class="border p-2">all true 3D points of a scene (used for normalization)</td></tr>
 
             <tr class="bg-gray-50"><td class="border p-2 font-bold" colspan="2">Camera</td></tr>
             <tr><td class="border p-2">\(\mathbf{g}_i\)</td><td class="border p-2">camera of photo \(i\): 9 numbers \([\mathbf{q}_i, \mathbf{t}_i, \mathbf{f}_i]\)</td></tr>
-            <tr><td class="border p-2">\(\mathbf{q}\)</td><td class="border p-2">rotation as a quaternion \((x, y, z, w)\), 4 numbers</td></tr>
-            <tr><td class="border p-2">\(R\)</td><td class="border p-2">rotation as a 3×3 matrix, built from \(\mathbf{q}\)</td></tr>
-            <tr><td class="border p-2">\(R^{\top}\)</td><td class="border p-2">transpose of \(R\); for a rotation it equals the inverse (undoes the rotation)</td></tr>
-            <tr><td class="border p-2">\(\mathbf{t}\)</td><td class="border p-2">translation, 3 numbers. \(\mathbf{X}_{\text{cam}} = R\mathbf{X} + \mathbf{t}\)</td></tr>
-            <tr><td class="border p-2">\(\mathbf{f} = (\theta_w, \theta_h)\)</td><td class="border p-2">field of view: how wide the lens sees, horizontally and vertically</td></tr>
-            <tr><td class="border p-2">\(f\), \(f_x, f_y\)</td><td class="border p-2">focal length in pixels (how zoomed in). Large \(f\) = narrow view</td></tr>
-            <tr><td class="border p-2">\(c_x, c_y\)</td><td class="border p-2">principal point; VGGT assumes the image center \((W/2, H/2)\)</td></tr>
-            <tr><td class="border p-2">\(K\), \(K_i\)</td><td class="border p-2">lens matrix (intrinsics), built from \(f_x, f_y, c_x, c_y\). Turns a camera-relative point into pixels</td></tr>
-            <tr><td class="border p-2">\(K^{-1}\)</td><td class="border p-2">inverse of \(K\). Turns a pixel into a viewing direction</td></tr>
-            <tr><td class="border p-2">\(\pi\)</td><td class="border p-2">perspective division: divide by depth \(z\), so far things appear smaller</td></tr>
-
-            <tr class="bg-gray-50"><td class="border p-2 font-bold" colspan="2">Parallax</td></tr>
-            <tr><td class="border p-2">\(Z\)</td><td class="border p-2">distance of a point from the camera</td></tr>
-            <tr><td class="border p-2">\(B\)</td><td class="border p-2">baseline: distance between two cameras</td></tr>
-            <tr><td class="border p-2">\(d\)</td><td class="border p-2">disparity: how far a point shifted between two photos, in pixels</td></tr>
+            <tr><td class="border p-2">\(\mathbf{q}\)</td><td class="border p-2">rotation as a quaternion \((x, y, z, w)\)</td></tr>
+            <tr><td class="border p-2">\(\mathbf{f} = (\theta_w, \theta_h)\)</td><td class="border p-2">field of view, horizontal and vertical</td></tr>
+            <tr><td class="border p-2">\(K\), \(K_i\)</td><td class="border p-2">lens matrix (intrinsics). \(K^{-1}\) turns a pixel into a viewing direction</td></tr>
+            <tr><td class="border p-2">\(\pi\)</td><td class="border p-2">perspective division: divide by depth \(z\)</td></tr>
 
             <tr class="bg-gray-50"><td class="border p-2 font-bold" colspan="2">Network</td></tr>
-            <tr><td class="border p-2">\(f(\cdot)\)</td><td class="border p-2">the whole VGGT network, as one function</td></tr>
-            <tr><td class="border p-2">\(\mathbf{t}^{I}_i\)</td><td class="border p-2">patch tokens of photo \(i\), from DINO</td></tr>
+            <tr><td class="border p-2">\(\mathbf{t}^{I}_i\)</td><td class="border p-2">patch tokens of photo \(i\), from DINOv2</td></tr>
             <tr><td class="border p-2">\(\mathbf{t}^{g}_i\)</td><td class="border p-2">camera token of photo \(i\)</td></tr>
             <tr><td class="border p-2">\(\mathbf{t}^{R}_i\)</td><td class="border p-2">the 4 register tokens of photo \(i\)</td></tr>
-            <tr><td class="border p-2">\(\mathbf{X}_i\) (in attention)</td><td class="border p-2">all \(n\) tokens of photo \(i\), stacked: shape \(n \times C\)</td></tr>
-            <tr><td class="border p-2">\(Q, K, V\) (in attention)</td><td class="border p-2">query, key, value: what a token looks for, what it offers, what it passes on. This \(K\) is not the lens matrix</td></tr>
-            <tr><td class="border p-2">\(W_Q, W_K, W_V\)</td><td class="border p-2">learned matrices that make \(Q, K, V\) from the tokens</td></tr>
+            <tr><td class="border p-2">\(Q, K, V\)</td><td class="border p-2">query, key, value in attention. This \(K\) is not the lens matrix</td></tr>
             <tr><td class="border p-2">\(F_i\)</td><td class="border p-2">full-resolution feature map inside the dense head</td></tr>
 
             <tr class="bg-gray-50"><td class="border p-2 font-bold" colspan="2">Outputs</td></tr>
-            <tr><td class="border p-2">\(D_i\)</td><td class="border p-2">depth map: per pixel, how far in front of the camera (along \(z\))</td></tr>
+            <tr><td class="border p-2">\(D_i\)</td><td class="border p-2">depth map: per pixel, distance along the viewing axis</td></tr>
             <tr><td class="border p-2">\(P_i\)</td><td class="border p-2">point map: per pixel, 3D position in photo 1's frame</td></tr>
-            <tr><td class="border p-2">\(\Sigma^{D}_i, \Sigma^{P}_i\)</td><td class="border p-2">per-pixel confidence for the depth map and the point map</td></tr>
-            <tr><td class="border p-2">\(T_i\)</td><td class="border p-2">tracking features: one feature vector per pixel</td></tr>
-            <tr><td class="border p-2">\(\mathbf{y}_q\)</td><td class="border p-2">query pixel chosen for tracking</td></tr>
-            <tr><td class="border p-2">\(\mathbf{h}\)</td><td class="border p-2">feature read from \(T_q\) at \(\mathbf{y}_q\)</td></tr>
+            <tr><td class="border p-2">\(\Sigma^{D}_i, \Sigma^{P}_i\)</td><td class="border p-2">per-pixel confidence for depth and point map</td></tr>
+            <tr><td class="border p-2">\(T_i\)</td><td class="border p-2">tracking features, one vector per pixel</td></tr>
+            <tr><td class="border p-2">\(\mathbf{y}_q\), \(\mathbf{h}\)</td><td class="border p-2">query pixel for tracking; its feature read from \(T_q\)</td></tr>
             <tr><td class="border p-2">\(\mathbf{y}_{j,i}\)</td><td class="border p-2">2D position of query point \(j\) in photo \(i\)</td></tr>
             <tr><td class="border p-2">\(\tau\)</td><td class="border p-2">confidence threshold for keeping a point</td></tr>
 
             <tr class="bg-gray-50"><td class="border p-2 font-bold" colspan="2">Loss</td></tr>
-            <tr><td class="border p-2">\(\mathcal{L}\)</td><td class="border p-2">total loss: how wrong the predictions are</td></tr>
             <tr><td class="border p-2">\(\lambda\)</td><td class="border p-2">weight of the track loss (0.05)</td></tr>
             <tr><td class="border p-2">\(\alpha\)</td><td class="border p-2">weight of the uncertainty cost in the depth and point-map loss</td></tr>
-            <tr><td class="border p-2">\(\rho\), \(\rho_\epsilon\), \(\|\cdot\|_\epsilon\)</td><td class="border p-2">robust function; here the Huber loss with threshold \(\epsilon\)</td></tr>
+            <tr><td class="border p-2">\(\rho_\epsilon\), \(\|\cdot\|_\epsilon\)</td><td class="border p-2">Huber loss with threshold \(\epsilon\)</td></tr>
             <tr><td class="border p-2">\(s\)</td><td class="border p-2">scale factor: average distance of the true 3D points from the origin</td></tr>
-
-            <tr class="bg-gray-50"><td class="border p-2 font-bold" colspan="2">Notation</td></tr>
-            <tr><td class="border p-2">\(\hat{\ }\) (hat)</td><td class="border p-2">a prediction. \(\hat{D}\) = predicted depth, \(D\) = true depth</td></tr>
-            <tr><td class="border p-2">\(\mathbb{R}^{a \times b}\)</td><td class="border p-2">a grid of real numbers with shape \(a \times b\)</td></tr>
-            <tr><td class="border p-2">\(\|\cdot\|\)</td><td class="border p-2">length (size) of a vector, i.e. distance</td></tr>
-            <tr><td class="border p-2">\(\odot\)</td><td class="border p-2">multiply element by element (pixel by pixel)</td></tr>
-            <tr><td class="border p-2">\(\nabla\)</td><td class="border p-2">gradient: change between neighboring pixels</td></tr>
-            <tr><td class="border p-2">\(^{\top}\)</td><td class="border p-2">transpose: swap rows and columns</td></tr>
-            <tr><td class="border p-2">\(\leftarrow\)</td><td class="border p-2">replace the left side with the right side</td></tr>
         </table>
+
+        <!-- ================= ACKNOWLEDGMENTS ================= -->
+        <h3 class="mt-12 text-xl font-bold font-sans">Acknowledgments</h3>
+
+        <p class="mt-4">
+            Thanks to <a href="https://www.linkedin.com/in/ikhsanul-habibie-b15892312/" class="underline" target="_blank">Dr.-Ing. Ikhsanul Habibie</a>
+            (<a href="mailto:abie.ikhsan@gmail.com" class="underline">abie.ikhsan@gmail.com</a>)
+            for supervising this work, and to <a href="https://frontiers.ui.ac.id/mlcv/" class="underline" target="_blank">MLCV Lab, Fasilkom UI</a>
+            for taking me in as a research assistant, 31 August to 16 October 2026.
+            Thanks also to Muhammad Amir Rizki Hidayat for helping collect the dataset.
+        </p>
 
         <!-- ================= REFERENCES ================= -->
         <h3 class="mt-12 text-xl font-bold font-sans">References</h3>
@@ -971,6 +1086,29 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
             <li><a href="https://vgg-t.github.io" class="underline">Project page</a></li>
             <li><a href="https://github.com/facebookresearch/vggt" class="underline">VGGT source code</a></li>
             <li><a href="https://github.com/alphasuthamedia/vggt" class="underline">This experiment: videos, sampled frames, external photos, color normalization, sky removal, and the VGGT-to-mesh pipeline</a></li>
+        </ul>
+
+        <p class="mt-6 font-bold font-sans text-base">Background</p>
+        <ul class="mt-2 list-disc pl-6 space-y-1">
+            <li>Hartley &amp; Zisserman, <em>Multiple View Geometry in Computer Vision</em>, 2nd ed., 2004 (parallax, camera model)</li>
+            <li>Schönberger &amp; Frahm, "Structure-from-Motion Revisited", CVPR 2016 (COLMAP)</li>
+            <li>Schönberger et al., "Pixelwise View Selection for Unstructured Multi-View Stereo", ECCV 2016</li>
+            <li>Triggs et al., "Bundle Adjustment: A Modern Synthesis", 2000</li>
+            <li><a href="https://arxiv.org/abs/1706.03762" class="underline">Vaswani et al., "Attention Is All You Need", NeurIPS 2017</a></li>
+            <li><a href="https://arxiv.org/abs/2304.07193" class="underline">Oquab et al., "DINOv2: Learning Robust Visual Features without Supervision", TMLR 2024</a></li>
+            <li><a href="https://arxiv.org/abs/2309.16588" class="underline">Darcet et al., "Vision Transformers Need Registers", ICLR 2024</a></li>
+            <li><a href="https://arxiv.org/abs/2103.13413" class="underline">Ranftl et al., "Vision Transformers for Dense Prediction", ICCV 2021 (DPT)</a></li>
+            <li><a href="https://arxiv.org/abs/2307.07635" class="underline">Karaev et al., "CoTracker: It is Better to Track Together", ECCV 2024</a></li>
+            <li>Huber, "Robust Estimation of a Location Parameter", Annals of Mathematical Statistics, 1964</li>
+        </ul>
+
+        <p class="mt-6 font-bold font-sans text-base">Pipeline</p>
+        <ul class="mt-2 list-disc pl-6 space-y-1">
+            <li>Pech-Pacheco et al., "Diatom Autofocusing in Brightfield Microscopy: A Comparative Study", ICPR 2000 (variance of Laplacian)</li>
+            <li>Gonzalez &amp; Woods, <em>Digital Image Processing</em>, 4th ed., 2018 (histogram matching)</li>
+            <li><a href="https://huggingface.co/JianyuanWang/skyseg" class="underline">skyseg: sky segmentation model (ONNX)</a></li>
+            <li><a href="https://arxiv.org/abs/1801.09847" class="underline">Zhou et al., "Open3D: A Modern Library for 3D Data Processing", 2018</a></li>
+            <li>Kazhdan &amp; Hoppe, "Screened Poisson Surface Reconstruction", ACM TOG 2013</li>
         </ul>
     </div>
 @endverbatim
