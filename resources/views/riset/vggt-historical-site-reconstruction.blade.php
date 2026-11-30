@@ -39,6 +39,9 @@
                 and I wrote a technical report about what I did and what came out. If something looks wrong,
                 it probably is, and I'd be glad to hear about it (contact me <a href="mailto:{{ config('whoami.email') }}" class="underline">here</a>).
             </p>
+            <p>
+                The full internship report (PDF, Indonesian) is embedded <a href="#report" class="underline">at the bottom</a>.
+            </p>
         </div>
     </div>
 
@@ -618,6 +621,22 @@ flowchart TB
             </p>
         </div>
 
+        <h3 class="mt-12 text-xl font-bold font-sans">Goal and Scope</h3>
+
+        <div class="mt-4 space-y-4">
+            <p>
+                Question: how well does VGGT reconstruct heritage sites from everyday data, a phone video
+                filmed while walking around the subject? The output is meant as digital documentation (a 3D mesh).
+            </p>
+            <ul class="list-disc pl-6 space-y-1">
+                <li>Model: pretrained <span class="font-mono text-base">VGGT-1B</span>, no fine-tuning.</li>
+                <li>No bundle adjustment after VGGT. The result is the raw feed-forward output.</li>
+                <li>No ground truth. Results are judged visually, backed by an open questionnaire (see "How Results Were Judged").</li>
+                <li>Causes of failure are hypotheses, not tested.</li>
+                <li>Work split: about 40% research (literature, experiments, analysis), 60% pipeline development.</li>
+            </ul>
+        </div>
+
         <h3 class="mt-12 text-xl font-bold font-sans">Data</h3>
 
         <div class="mt-4 space-y-4">
@@ -783,6 +802,7 @@ conf  = pred["depth_conf"]     # Σ^D, per pixel (≥ 1)</code></pre>
                 <li><span class="font-mono text-base">S</span> is the number of photos (\(N\) in the formulas above).</li>
                 <li><span class="font-mono text-base">mode="pad"</span>: the longest side becomes 518 px and the short side is padded to a square, so nothing is cropped.</li>
                 <li>bfloat16 halves memory with little loss in accuracy.</li>
+                <li>The track head was only used to visualize point tracks during exploration. It is not needed to build the mesh, so it is dropped here.</li>
                 <li><span class="font-mono text-base">pose_enc</span> holds the 9 camera numbers, ordered translation (3), quaternion (4), field of view (2).
                     <span class="font-mono text-base">pose_encoding_to_extri_intri</span> turns them into \([R \mid \mathbf{t}]\) and \(K\), using the image size.</li>
             </ul>
@@ -859,6 +879,26 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
             <p>Without this flip the model opens upside down in <span class="font-mono text-base">model-viewer</span>, three.js, or Blender.</p>
         </div>
 @endverbatim
+
+        <h3 class="mt-12 text-xl font-bold font-sans">How Results Were Judged</h3>
+
+        <div class="mt-4 space-y-4">
+            <p>
+                No ground truth exists for these sites, so no metric (reprojection error, Chamfer distance) is reported.
+                A run counts as usable (✓) if the subject is recognizable as one connected shape; otherwise it fails (✗).
+            </p>
+            <p>
+                To back up my own judgment, an open
+                <a href="https://forms.gle/Nitq2gB5fBHvXCpy9" class="underline" target="_blank">questionnaire</a>
+                (Google Forms, anyone can fill it) asks, per model:
+            </p>
+            <ul class="list-disc pl-6 space-y-1">
+                <li>Is the subject recognizable? (yes / no)</li>
+                <li>Shape similarity, 1–5</li>
+                <li>Completeness, 1–5</li>
+                <li>Cleanliness (no floating fragments or noise), 1–5</li>
+            </ul>
+        </div>
 
         <h3 class="mt-12 text-xl font-bold font-sans">Runs</h3>
 
@@ -1086,16 +1126,53 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
             The best run used only 15 frames, inside the 2 to 24 range VGGT was trained on.
         </p>
 
+        <h3 class="mt-12 text-xl font-bold font-sans">Conclusions</h3>
+
+        <ol class="mt-4 list-decimal pl-6 space-y-1">
+            <li>VGGT replaces SfM + MVS with one forward pass that outputs cameras, depth, and point maps. Unprojection plus confidence filtering turns this into a point cloud.</li>
+            <li>A working pipeline from phone video to a GLB mesh was built.</li>
+            <li>A usable model came only from the Diponegoro statue; best with 15 color-normalized frames. Subjects that are close, textured, fill the frame, and give strong parallax tend to work.</li>
+            <li>Bundaran HI and Monas failed in every configuration. More frames (up to 360), sky removal, and external photos did not fix it.</li>
+        </ol>
+
+        <h3 class="mt-12 text-xl font-bold font-sans">Next Steps</h3>
+
+        <ol class="mt-4 list-decimal pl-6 space-y-1">
+            <li>Test the failure hypotheses one at a time: crop frames so the monument fills the image, film closer, film from different heights.</li>
+            <li>Add bundle adjustment after VGGT.</li>
+            <li>Run a classic pipeline (COLMAP) on the same frames and compare.</li>
+            <li>Add a quantitative measure, e.g. reprojection error.</li>
+        </ol>
+
         <h3 class="mt-12 text-xl font-bold font-sans">Stack</h3>
 
         <ul class="mt-4 list-disc pl-6 space-y-1">
             <li>Python in Jupyter notebooks. PyTorch for VGGT-1B in bfloat16.</li>
             <li>OpenCV for video, sharpness, resizing. scikit-image for histogram matching. ONNX Runtime for sky segmentation.</li>
+            <li>NumPy for array operations (unprojection, masks, camera centers).</li>
             <li>Open3D for point cloud cleaning, normals, Poisson mesh.</li>
             <li>NVIDIA L40 for most runs. NVIDIA A100 (80 GB) for 240 frames and up: global attention memory grows with \(N^2\).</li>
         </ul>
     </div>
 
+    {{-- ================= REPORT (PDF) ================= --}}
+    @php $reportPdf = asset('riset/vggt-historical-site-reconstruction/laporan-kp.pdf'); @endphp
+    <div id="report" class="max-w-7xl mx-auto">
+        <h3 class="mt-16 text-xl font-bold font-sans">Full Report (PDF, Indonesian)</h3>
+
+        <p class="mt-4">
+            The internship report (Laporan Kerja Praktik, Fasilkom UI) this page is based on.
+            <a href="{{ $reportPdf }}" class="underline" target="_blank" rel="noopener">Open in a new tab</a>
+            or <a href="{{ $reportPdf }}" class="underline" download>download</a>.
+        </p>
+
+        <object data="{{ $reportPdf }}#view=FitH" type="application/pdf" class="mt-4 w-full h-[85vh] border bg-gray-100">
+            <p class="p-4 text-base">
+                This browser cannot show the PDF inline.
+                <a href="{{ $reportPdf }}" class="underline" target="_blank" rel="noopener">Open the report</a>.
+            </p>
+        </object>
+    </div>
 
 @verbatim
     <div class="max-w-7xl mx-auto">
@@ -1118,7 +1195,13 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
             <tr><td class="border p-2">\(L\)</td><td class="border p-2">backbone layers (24)</td></tr>
             <tr><td class="border p-2">\(M\)</td><td class="border p-2">query points in the track loss</td></tr>
 
+            <tr class="bg-gray-50"><td class="border p-2 font-bold" colspan="2">Parallax</td></tr>
+            <tr><td class="border p-2">\(Z\)</td><td class="border p-2">distance of a point from the camera</td></tr>
+            <tr><td class="border p-2">\(B\)</td><td class="border p-2">baseline: distance between two cameras</td></tr>
+            <tr><td class="border p-2">\(d\)</td><td class="border p-2">disparity: shift of a point between two photos, in pixels</td></tr>
+
             <tr class="bg-gray-50"><td class="border p-2 font-bold" colspan="2">Points</td></tr>
+            <tr><td class="border p-2">\(\mathbf{x}\)</td><td class="border p-2">2D pixel position</td></tr>
             <tr><td class="border p-2">\(\mathbf{X}_{\text{cam}}\)</td><td class="border p-2">3D point relative to one camera; \(z\) is how far in front of it</td></tr>
             <tr><td class="border p-2">\(\mathbf{X}_{\text{world}}\)</td><td class="border p-2">3D point in the shared frame (photo 1's camera)</td></tr>
             <tr><td class="border p-2">\(\mathbf{x}_{ij}\)</td><td class="border p-2">where point \(j\) was found in photo \(i\)</td></tr>
@@ -1127,7 +1210,12 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
             <tr class="bg-gray-50"><td class="border p-2 font-bold" colspan="2">Camera</td></tr>
             <tr><td class="border p-2">\(\mathbf{g}_i\)</td><td class="border p-2">camera of photo \(i\): 9 numbers \([\mathbf{q}_i, \mathbf{t}_i, \mathbf{f}_i]\)</td></tr>
             <tr><td class="border p-2">\(\mathbf{q}\)</td><td class="border p-2">rotation as a quaternion \((x, y, z, w)\)</td></tr>
+            <tr><td class="border p-2">\(R\)</td><td class="border p-2">rotation as a 3×3 matrix, built from \(\mathbf{q}\)</td></tr>
+            <tr><td class="border p-2">\(\mathbf{t}\)</td><td class="border p-2">translation, 3 numbers: \(\mathbf{X}_{\text{cam}} = R\mathbf{X} + \mathbf{t}\)</td></tr>
+            <tr><td class="border p-2">\(\mathbf{C}\)</td><td class="border p-2">camera center: \(\mathbf{C} = -R^{\top}\mathbf{t}\)</td></tr>
             <tr><td class="border p-2">\(\mathbf{f} = (\theta_w, \theta_h)\)</td><td class="border p-2">field of view, horizontal and vertical</td></tr>
+            <tr><td class="border p-2">\(f, f_x, f_y\)</td><td class="border p-2">focal length in pixels; large \(f\) = narrow view</td></tr>
+            <tr><td class="border p-2">\(c_x, c_y\)</td><td class="border p-2">principal point; VGGT assumes the image center \((W/2, H/2)\)</td></tr>
             <tr><td class="border p-2">\(K\), \(K_i\)</td><td class="border p-2">lens matrix (intrinsics). \(K^{-1}\) turns a pixel into a viewing direction</td></tr>
             <tr><td class="border p-2">\(\pi\)</td><td class="border p-2">perspective division: divide by depth \(z\)</td></tr>
 
@@ -1135,6 +1223,7 @@ mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())</code></pre>
             <tr><td class="border p-2">\(\mathbf{t}^{I}_i\)</td><td class="border p-2">patch tokens of photo \(i\), from DINOv2</td></tr>
             <tr><td class="border p-2">\(\mathbf{t}^{g}_i\)</td><td class="border p-2">camera token of photo \(i\)</td></tr>
             <tr><td class="border p-2">\(\mathbf{t}^{R}_i\)</td><td class="border p-2">the 4 register tokens of photo \(i\)</td></tr>
+            <tr><td class="border p-2">\(\mathbf{X}_i\)</td><td class="border p-2">all \(n\) tokens of photo \(i\) stacked: \(n \times C\)</td></tr>
             <tr><td class="border p-2">\(Q, K, V\)</td><td class="border p-2">query, key, value in attention. This \(K\) is not the lens matrix</td></tr>
             <tr><td class="border p-2">\(F_i\)</td><td class="border p-2">full-resolution feature map inside the dense head</td></tr>
 
