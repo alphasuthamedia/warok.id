@@ -1,0 +1,13 @@
+---
+import katex from 'katex';
+import 'katex/dist/katex.min.css';
+
+interface Props {
+  block?: boolean;
+}
+
+const { block = false } = Astro.props;
+const tex = await Astro.slots.render('default');
+const html = katex.renderToString(tex, { displayMode: block });
+---
+{block ? <div class="my-4 overflow-x-auto" set:html={html} /> : <Fragment set:html={html} />}

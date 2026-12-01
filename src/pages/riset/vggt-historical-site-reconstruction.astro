@@ -1,0 +1,987 @@
+---
+import { Code } from 'astro:components';
+import App from '@/layouts/App.astro';
+import M from '@/components/M.astro';
+import { whoami } from '@/config';
+---
+<App title="Historical Sites Reconstruction">
+<article class="max-w-7xl mx-auto py-4 font-serif text-lg leading-relaxed">
+
+    <div class="mb-4 text-center">
+        <p class="inline-block px-3 py-1 text-xl font-bold text-black warna-berganti">ATTENTION!</p>
+    </div>
+
+    <div class="space-y-4">
+        <p>
+            This is my first research project, so expect gaps. I ran every experiment myself and wrote down
+            what happened. If something looks wrong, it probably is:
+            <a href={`mailto:${whoami.email}`} class="underline">tell me</a>.
+        </p>
+        <p>The full internship report (PDF, Indonesian) is <a href="#report" class="underline">at the bottom</a>.</p>
+    </div>
+
+    <hr class="mt-8">
+
+    <section>
+        <h2>Pangeran Diponegoro Statue, Monas, Jakarta</h2>
+        <p class="mt-4">
+            Built from a phone video walking around the statue. One pass through VGGT, no optimization loop.
+            Drag to rotate, scroll to zoom.
+        </p>
+
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <figure>
+                <model-viewer
+                    src="/riset/vggt-historical-site-reconstruction/runs/norm/diponegoro-15.glb"
+                    alt="Diponegoro statue, color normalized, 15 frames"
+                    loading="lazy" camera-controls auto-rotate shadow-intensity="1"
+                    interaction-prompt="auto" interaction-prompt-threshold="1500"
+                    camera-orbit="290deg 75deg 15%"
+                    class="w-full h-80 bg-gray-100"
+                ></model-viewer>
+                <figcaption><strong class="text-black">Color normalized, 15 frames.</strong> Best result.</figcaption>
+            </figure>
+            <figure>
+                <model-viewer
+                    src="/riset/vggt-historical-site-reconstruction/runs/plain/diponegoro-30.glb"
+                    alt="Diponegoro statue, plain, 30 frames"
+                    loading="lazy" camera-controls auto-rotate shadow-intensity="1"
+                    interaction-prompt="auto" interaction-prompt-threshold="1500"
+                    camera-orbit="290deg 75deg 15%"
+                    class="w-full h-80 bg-gray-100"
+                ></model-viewer>
+                <figcaption><strong class="text-black">Plain, 30 frames.</strong> Second best.</figcaption>
+            </figure>
+        </div>
+
+        <p class="mt-4">
+            Looks off? Looks good? <a href="https://forms.gle/Nitq2gB5fBHvXCpy9" class="underline warna-berganti" target="_blank">Help me judge it.</a> There is no ground truth, so your eyes count.
+        </p>
+    </section>
+
+    <hr class="mt-12">
+
+    <section>
+        <h2>VGGT</h2>
+        <p class="mt-4">
+            VGGT (Visual Geometry Grounded Transformer) is a 1.2-billion-parameter network from Oxford's
+            Visual Geometry Group and Meta AI, published at
+            <a href="https://cvpr.thecvf.com/Conferences/2025" class="underline">CVPR 2025</a>.
+            Give it photos of one scene. For every photo it returns the camera, the depth of every pixel,
+            and the 3D position of every pixel.
+        </p>
+
+        <h3>Why depth can be recovered</h3>
+        <p class="mt-4">
+            Take two identical cameras side by side, <M is:raw>B</M> apart, with focal length <M is:raw>f</M> in pixels.
+            A point at depth <M is:raw>Z</M> and sideways position <M is:raw>X</M> lands at:
+        </p>
+        <M block is:raw>x_L = \frac{fX}{Z}, \qquad x_R = \frac{f(X - B)}{Z}</M>
+        <p>The difference is the disparity:</p>
+        <M block is:raw>d = x_L - x_R = \frac{fB}{Z} \quad\Longrightarrow\quad Z = \frac{fB}{d}</M>
+        <p> 
+            Near points shift a lot, far points little
+            (<a href="https://en.wikipedia.org/wiki/Parallax" class="underline" target="_blank">parallax</a>).
+            If the camera only rotates, <M is:raw>B = 0</M>, every <M is:raw>d</M> is 0, and depth is lost.
+            A one-pixel error in <M is:raw>d</M> also hurts far points more:
+        </p>
+        <M block is:raw>\left| \frac{\partial Z}{\partial d} \right| = \frac{fB}{d^2} = \frac{Z^2}{fB}</M>
+        <p>Depth error grows with <M is:raw>Z^2</M>. Twice as far, four times the error.</p>
+
+        <figure>
+            <img
+                src="https://cdn.learnopencv.com/wp-content/uploads/2021/04/04093945/image-showing-the-relation-between-depth-z-and-disparity.png"
+                alt="Relation between depth Z and disparity"
+                loading="lazy"
+            >
+            <figcaption>
+                Source: <a href="https://learnopencv.com/" class="underline" target="_blank">LearnOpenCV</a>
+            </figcaption>
+        </figure>
+
+        <h3>The camera model</h3>
+        <p class="mt-4">A world point <M is:raw>\mathbf{X}</M> is moved into the camera's frame, then projected:</p>
+        <M block is:raw>\mathbf{X}_{\text{cam}} = R_i \mathbf{X} + \mathbf{t}_i = (X_c, Y_c, Z_c)^{\top}, \qquad \mathbf{x} = \pi(K_i \mathbf{X}_{\text{cam}})</M>
+        <M block is:raw>K_i = \begin{pmatrix} f_x & 0 & c_x \\ 0 & f_y & c_y \\ 0 & 0 & 1 \end{pmatrix}, \qquad \pi\!\begin{pmatrix} a \\ b \\ c \end{pmatrix} = \begin{pmatrix} a/c \\ b/c \end{pmatrix}</M>
+        <p>Written out:</p>
+        <M block is:raw>u = f_x \frac{X_c}{Z_c} + c_x, \qquad v = f_y \frac{Y_c}{Z_c} + c_y</M>
+        <p>
+            <M is:raw>R_i</M> (3×3 rotation) and <M is:raw>\mathbf{t}_i</M> (translation) place the camera in the world.
+            <M is:raw>K_i</M> holds the lens: focal lengths <M is:raw>f_x, f_y</M> and principal point
+            <M is:raw>(c_x, c_y)</M>. Dividing by <M is:raw>Z_c</M> makes far things small.
+        </p>
+
+        <h3>The classic pipeline</h3>
+        <p class="mt-4">
+            Structure from Motion (SfM, e.g. COLMAP) detects keypoints in every photo, matches them, guesses all
+            cameras and 3D points, then refines everything with <em>bundle adjustment</em>:
+        </p>
+        <M block is:raw>\min_{\{R_i,\, \mathbf{t}_i,\, K_i\},\, \{\mathbf{X}_j\}} \sum_{i,j} \rho\Big( \big\| \underbrace{\mathbf{x}_{ij} - \pi\big(K_i (R_i \mathbf{X}_j + \mathbf{t}_i)\big)}_{\mathbf{r}_{ij}} \big\|^2 \Big)</M>
+        <ul class="list-disc pl-6 space-y-1">
+            <li><M is:raw>\mathbf{x}_{ij}</M>: where point <M is:raw>j</M> was detected in photo <M is:raw>i</M>. Fixed.</li>
+            <li>
+                <M is:raw>\mathbf{r}_{ij}</M>: the
+                <a href="https://support.pix4d.com/hc/en-us/articles/202559369" class="underline" target="_blank">reprojection error</a>,
+                in pixels.
+            </li>
+            <li><M is:raw>\rho</M>: robust loss. Quadratic for small residuals, slower beyond, so a wrong match cannot dominate.</li>
+            <li>Solved iteratively (usually Levenberg–Marquardt) until the total stops dropping.</li>
+        </ul>
+        <p class="mt-4">
+            The result is cameras plus sparse points, only where matches exist. Dense depth needs a second stage,
+            Multi-View Stereo (MVS). VGGT replaces both stages with one forward pass.
+        </p>
+
+        <pre class="mermaid my-8 flex justify-center" set:text={`flowchart LR
+    subgraph S["Classic pipeline"]
+        direction TB
+        S1["Find and match points"] --> S2["First guess:<br/>cameras + points"]
+        S2 --> S3["Bundle adjustment"]
+        S3 -.-> S3
+        S3 --> S4["Multi-View Stereo"]
+        S4 --> S5["Dense point cloud"]
+    end
+    subgraph V["VGGT"]
+        direction TB
+        V1["All photos"] --> V2["One forward pass"]
+        V2 --> V3["Cameras + depth<br/>+ point cloud"]
+    end
+    S ~~~ V`}></pre>
+
+        <h3>What VGGT outputs</h3>
+        <M block is:raw>f\big( (I_i)_{i=1}^{N} \big) = \big( \mathbf{g}_i,\, D_i,\, P_i,\, T_i \big)_{i=1}^{N}</M>
+        <table>
+            <tr><th>Output</th><th>Shape</th><th>Meaning</th></tr>
+            <tr><td><M is:raw>\mathbf{g}_i</M></td><td><M is:raw>\mathbb{R}^{9}</M></td><td>camera of photo <M is:raw>i</M></td></tr>
+            <tr><td><M is:raw>D_i</M></td><td><M is:raw>\mathbb{R}^{H \times W}</M></td><td>depth per pixel, along the viewing axis <M is:raw>z</M></td></tr>
+            <tr><td><M is:raw>P_i</M></td><td><M is:raw>\mathbb{R}^{3 \times H \times W}</M></td><td>3D position per pixel, in photo 1's frame</td></tr>
+            <tr><td><M is:raw>T_i</M></td><td><M is:raw>\mathbb{R}^{C \times H \times W}</M></td><td>tracking features, used by the track head</td></tr>
+        </table>
+
+        <pre class="mermaid my-8 flex justify-center" set:text={`flowchart TB
+    A["N photos"] --> B["<b>Tokenize</b><br/>DINO patches + camera + register tokens"]
+    B --> C["<b>Backbone</b><br/>24 × (frame → global attention)"]
+    C --> D["<b>Camera head</b>"]
+    C --> E["<b>Dense head</b>"]
+    D --> F["rotation, translation,<br/>field of view"]
+    E --> G["depth, points,<br/>confidence"]
+    E --> H["<b>Track head</b>"]`}></pre>
+
+        <h3>Tokenize</h3>
+        <p class="mt-4">
+            Each photo is resized to 518 px on its long side and cut into 14 × 14 px patches.
+            <a href="https://arxiv.org/abs/2304.07193" class="underline">DINOv2</a> turns each patch into a vector
+            of <M is:raw>C = 1024</M> numbers:
+        </p>
+        <M block is:raw>\mathbf{t}^{I}_i = \text{DINO}(I_i) \in \mathbb{R}^{m \times C}, \qquad m = \left(\tfrac{518}{14}\right)^2 = 37^2 = 1369 \text{ for a square input}</M>
+        <p>One camera token and four register tokens go in front:</p>
+        <M block is:raw>\mathbf{X}_i = \big[\, \mathbf{t}^{g}_i,\; \mathbf{t}^{R}_i,\; \mathbf{t}^{I}_i \,\big] \in \mathbb{R}^{n \times C}, \qquad n = 1 + 4 + m = 1374</M>
+        <p>
+            Photo 1 gets its own learned camera and register tokens. Photos 2 to <M is:raw>N</M> share a second set.
+            So photo 1 is the reference: all 3D output lives in its frame. The others start identical and only
+            differ through attention, so their order does not matter.
+        </p>
+
+        <h3>Attention</h3>
+        <p class="mt-4">Three learned matrices give every token a query, a key, and a value:</p>
+        <M block is:raw>Q = \mathbf{X} W_Q, \qquad K = \mathbf{X} W_K, \qquad V = \mathbf{X} W_V</M>
+        <p>Token <M is:raw>a</M> scores token <M is:raw>b</M>, turns the scores into weights, and takes a weighted average:</p>
+        <M block is:raw>s_{ab} = \frac{\mathbf{q}_a \cdot \mathbf{k}_b}{\sqrt{C}}, \qquad w_{ab} = \frac{e^{s_{ab}}}{\sum_{b'} e^{s_{ab'}}}, \qquad \text{out}_a = \sum_b w_{ab}\, \mathbf{v}_b</M>
+        <p>In matrix form:</p>
+        <M block is:raw>\text{Attn}(\mathbf{X}) = \text{softmax}\!\left( \frac{Q K^{\top}}{\sqrt{C}} \right) V</M>
+        <ul class="list-disc pl-6 space-y-1">
+            <li>Each token's weights sum to 1, so its output is a mix of other tokens' values.</li>
+            <li>A dot product of <M is:raw>C</M> unit-variance numbers has variance <M is:raw>C</M>. Dividing by <M is:raw>\sqrt{C}</M> brings it back to 1, so softmax does not saturate. (In practice <M is:raw>C</M> is the size of one attention head.)</li>
+            <li>Example: the statue's nose in photo 2 scores high against the nose in photo 5 and low against the sky, so it absorbs mostly nose information.</li>
+        </ul>
+
+        <h3>Alternating attention</h3>
+        <p class="mt-4">
+            All tokens form an <M is:raw>N \times n \times C</M> tensor. VGGT runs the same attention on two
+            groupings, one after the other, 24 times:
+        </p>
+        <M block is:raw>\mathbf{X} \leftarrow \text{GlobalAttn}\big( \text{FrameAttn}(\mathbf{X}) \big) \qquad \times 24</M>
+        <table>
+            <tr><th></th><th>Frame attention</th><th>Global attention</th></tr>
+            <tr><td>Grouping</td><td><M is:raw>N</M> sequences of <M is:raw>n</M> tokens</td><td>1 sequence of <M is:raw>Nn</M> tokens</td></tr>
+            <tr><td>A token sees</td><td>its own photo</td><td>all photos</td></tr>
+            <tr><td>Learns</td><td>each image: edges, shapes, occlusion</td><td>the same spot across photos (parallax)</td></tr>
+            <tr><td>Score pairs</td><td><M is:raw>N n^2</M></td><td><M is:raw>(Nn)^2 = N^2 n^2</M></td></tr>
+        </table>
+        <p class="mt-4">Global attention costs <M is:raw>N</M> times more. With <M is:raw>n = 1374</M>, per head and layer:</p>
+        <M block is:raw>N = 15:\ (15 \cdot 1374)^2 \approx 4.2 \times 10^{8} \qquad N = 360:\ (360 \cdot 1374)^2 \approx 2.4 \times 10^{11}</M>
+        <p>
+            24 times more photos, 576 times more pairs. That is why 240 frames and up needed an A100.
+            No 3D rules are hand-written. All geometry is learned from data.
+        </p>
+
+        <h3>Camera head</h3>
+        <p class="mt-4">Four self-attention layers and one linear layer read the camera token and output 9 numbers:</p>
+        <M block is:raw>\hat{\mathbf{g}}_i = \text{Linear}\big( \text{SelfAttn}^{\times 4}(\hat{\mathbf{t}}^{g}_i) \big) = \big[\, \mathbf{q}_i \in \mathbb{R}^4,\; \mathbf{t}_i \in \mathbb{R}^3,\; \mathbf{f}_i \in \mathbb{R}^2 \,\big]</M>
+        <p>
+            <strong>Rotation.</strong> <M is:raw>\mathbf{q} = (x, y, z, w)</M> is a unit quaternion.
+            It converts to a rotation matrix:
+        </p>
+        <M block is:raw>R(\mathbf{q}) = \begin{pmatrix} 1 - 2(y^2 + z^2) & 2(xy - zw) & 2(xz + yw) \\ 2(xy + zw) & 1 - 2(x^2 + z^2) & 2(yz - xw) \\ 2(xz - yw) & 2(yz + xw) & 1 - 2(x^2 + y^2) \end{pmatrix}</M>
+        <p>
+            4 numbers instead of 9, and every unit quaternion is a valid rotation. The network cannot output
+            a broken matrix.
+        </p>
+        <p class="mt-4">
+            <strong>Focal length.</strong> The field of view is <M is:raw>\mathbf{f} = (\theta_w, \theta_h)</M>.
+            Half the image width, <M is:raw>W/2</M>, sits at angle <M is:raw>\theta_w/2</M> from the optical axis,
+            at distance <M is:raw>f_x</M>:
+        </p>
+        <M block is:raw>\tan\frac{\theta_w}{2} = \frac{W/2}{f_x} \quad\Longrightarrow\quad f_x = \frac{W}{2 \tan(\theta_w / 2)}, \qquad f_y = \frac{H}{2 \tan(\theta_h / 2)}</M>
+        <p>
+            A wide lens has a large <M is:raw>\theta</M> and a small <M is:raw>f</M>.
+            VGGT assumes <M is:raw>(c_x, c_y) = (W/2, H/2)</M>. <strong>Lens distortion is not modeled.</strong>
+            Photo 1 is the reference: <M is:raw>\mathbf{q}_1 = (0, 0, 0, 1)</M>, <M is:raw>\mathbf{t}_1 = \mathbf{0}</M>.
+        </p>
+
+        <h3>Dense head and track head</h3>
+        <p class="mt-4">
+            <strong>Dense head.</strong> DPT puts the patch tokens back on their 37 × 37 grid and upsamples step by step
+            to full resolution, giving a feature map <M is:raw>F_i</M>. A final 3×3 convolution outputs:
+        </p>
+        <M block is:raw>F_i \;\longrightarrow\; \hat{D}_i,\; \Sigma^{D}_i,\; \hat{P}_i,\; \Sigma^{P}_i,\; T_i</M>
+        <p>
+            <M is:raw>\Sigma</M> is one number per pixel, at least 1. Training (below) turns it into a confidence.
+        </p>
+        <p class="mt-4">
+            <strong>Track head.</strong> Pick a query pixel <M is:raw>\mathbf{y}_q</M>, read its feature
+            <M is:raw>\mathbf{h} = T_q(\mathbf{y}_q)</M> by bilinear sampling, and compare it with every pixel of every photo:
+        </p>
+        <M block is:raw>c_i(\mathbf{y}) = \langle \mathbf{h},\, T_i(\mathbf{y}) \rangle</M>
+        <p>
+            High values mark likely matches. Self-attention layers refine them into a position
+            <M is:raw>\hat{\mathbf{y}}_i</M> and a visibility score. No time order is assumed, so unordered photos work too.
+        </p>
+
+        <h3>From output to point cloud</h3>
+        <p class="mt-4">
+            The point map <M is:raw>\hat{P}</M> already holds 3D points, but the paper reports a more accurate route:
+            rebuild them from depth and camera. For pixel <M is:raw>(u, v)</M> of photo <M is:raw>i</M>, first the viewing ray:
+        </p>
+        <M block is:raw>K_i^{-1} \begin{pmatrix} u \\ v \\ 1 \end{pmatrix} = \begin{pmatrix} (u - c_x)/f_x \\ (v - c_y)/f_y \\ 1 \end{pmatrix}</M>
+        <p>
+            This inverts the projection above, with <M is:raw>z</M> set to 1. Depth is distance along <M is:raw>z</M>,
+            so scaling by it gives the point in camera coordinates:
+        </p>
+        <M block is:raw>\mathbf{X}_{\text{cam}} = \hat{D}_i(u, v) \cdot K_i^{-1} \begin{pmatrix} u \\ v \\ 1 \end{pmatrix}</M>
+        <p>Then undo <M is:raw>\mathbf{X}_{\text{cam}} = R\mathbf{X} + \mathbf{t}</M>. A rotation's inverse is its transpose:</p>
+        <M block is:raw>\mathbf{X}_{\text{world}} = R_i^{\top} \big( \mathbf{X}_{\text{cam}} - \mathbf{t}_i \big)</M>
+        <p>
+            Keep a pixel only if <M is:raw>\Sigma^{D}_i(u, v) \ge \tau</M>. A higher <M is:raw>\tau</M> gives a cleaner
+            but emptier cloud.
+        </p>
+
+        <h3>Training objective</h3>
+        <M block is:raw>\mathcal{L} = \mathcal{L}_{\text{camera}} + \mathcal{L}_{\text{depth}} + \mathcal{L}_{\text{pmap}} + \lambda\, \mathcal{L}_{\text{track}}, \qquad \lambda = 0.05</M>
+        <p>The first three are on similar scales, so they get equal weight. Tracking gets a small one.</p>
+
+        <h4>Camera loss</h4>
+        <M block is:raw>\mathcal{L}_{\text{camera}} = \sum_{i=1}^{N} \big\| \hat{\mathbf{g}}_i - \mathbf{g}_i \big\|_{\epsilon}, \qquad \rho_\epsilon(r) = \begin{cases} \tfrac{1}{2} r^2 & |r| \le \epsilon \\[4pt] \epsilon \big( |r| - \tfrac{1}{2}\epsilon \big) & |r| > \epsilon \end{cases}</M>
+        <p>
+            This is the Huber loss. Its gradient is <M is:raw>r</M> near zero and capped at <M is:raw>\epsilon</M> beyond,
+            so a few bad samples cannot dominate.
+        </p>
+
+        <h4>Depth loss</h4>
+        <M block is:raw>\mathcal{L}_{\text{depth}} = \sum_{i=1}^{N} \underbrace{\big\| \Sigma^{D}_i \odot (\hat{D}_i - D_i) \big\|}_{(1)\ \text{error}} + \underbrace{\big\| \Sigma^{D}_i \odot (\nabla \hat{D}_i - \nabla D_i) \big\|}_{(2)\ \text{gradient error}} - \underbrace{\alpha \log \Sigma^{D}_i}_{(3)\ \text{uncertainty cost}}</M>
+        <p>
+            <M is:raw>\odot</M> multiplies pixel by pixel. <M is:raw>\nabla</M> is the change between neighboring pixels,
+            so (2) keeps edges sharp and slopes right. Without (3), the model would just shrink <M is:raw>\Sigma</M>.
+            For one pixel with error <M is:raw>e</M>:
+        </p>
+        <M block is:raw>\frac{\partial}{\partial \Sigma} \big( \Sigma e - \alpha \log \Sigma \big) = e - \frac{\alpha}{\Sigma} = 0 \quad\Longrightarrow\quad \Sigma^{*} = \frac{\alpha}{e}</M>
+        <p>
+            The best <M is:raw>\Sigma</M> is inversely proportional to the error. Hard pixels get a low
+            <M is:raw>\Sigma</M>, easy ones a high one. That is why <M is:raw>\Sigma</M> works as a confidence map.
+            The point-map loss has the same form, with <M is:raw>\hat{P}_i, P_i, \Sigma^{P}_i</M>.
+        </p>
+
+        <h4>Track loss</h4>
+        <M block is:raw>\mathcal{L}_{\text{track}} = \sum_{j=1}^{M} \sum_{i=1}^{N} \big\| \mathbf{y}_{j,i} - \hat{\mathbf{y}}_{j,i} \big\|</M>
+        <p>Distance between true and predicted 2D positions, for <M is:raw>M</M> query points in <M is:raw>N</M> photos, plus a visibility term (binary cross-entropy), following CoTracker2.</p>
+
+        <h4>Scale normalization</h4>
+        <M block is:raw>s = \frac{1}{|\mathcal{X}|} \sum_{\mathbf{x} \in \mathcal{X}} \|\mathbf{x}\|, \qquad \mathbf{t} \leftarrow \mathbf{t}/s,\quad P \leftarrow P/s,\quad D \leftarrow D/s</M>
+        <p>
+            Ground truth is put in photo 1's frame and divided by <M is:raw>s</M>, the mean distance of all true points
+            <M is:raw>\mathcal{X}</M> from the origin. The average point ends up 1 unit away. Predictions are not
+            rescaled; the network learns this convention. That is why VGGT output has no real-world units.
+        </p>
+    </section>
+
+    <hr class="mt-12">
+
+    <section>
+        <h2>Experiment</h2>
+        <p class="mt-4">
+            Three subjects in Jakarta, each filmed on a phone while walking around it:
+            <strong>Bundaran HI</strong> (Selamat Datang Monument), <strong>Monumen Nasional</strong> (Monas),
+            and the <strong>Pangeran Diponegoro statue</strong>. Videos, frames, photos, and notebooks are in the
+            <a href="https://github.com/alphasuthamedia/vggt" class="underline" target="_blank">experiment repository</a>.
+        </p>
+
+        <h3>Scope</h3>
+        <ul class="mt-4 list-disc pl-6 space-y-1">
+            <li>Pretrained <code>VGGT-1B</code>. No fine-tuning, no bundle adjustment.</li>
+            <li>No ground truth. Results are judged by eye, backed by an open questionnaire.</li>
+            <li>Causes of failure are hypotheses, not tested.</li>
+            <li>About 40% research, 60% pipeline work.</li>
+        </ul>
+
+        <h3>Data</h3>
+        <p class="mt-4">No open heritage dataset fit VGGT well, so most data is my own recordings.</p>
+        <ul class="mt-4 list-disc pl-6 space-y-1">
+            <li>Bundaran HI: one video at night, 13,923 frames (232 s at 60 fps).</li>
+            <li>Monas: three clips, joined into one.</li>
+            <li>Diponegoro: one video, close to the statue.</li>
+            <li>Monas extra: 59 open photos from different cameras, lenses, and times of day.</li>
+        </ul>
+
+        <div class="mt-8 grid grid-cols-2 md:grid-cols-4 gap-4">
+            <figure>
+                <img src="/riset/vggt-historical-site-reconstruction/data-bundaran-hi.webp" alt="Bundaran HI at night" loading="lazy" width="900" height="1200">
+                <figcaption>Bundaran HI</figcaption>
+            </figure>
+            <figure>
+                <img src="/riset/vggt-historical-site-reconstruction/data-monas.webp" alt="Monas" loading="lazy" width="900" height="1200">
+                <figcaption>Monas</figcaption>
+            </figure>
+            <figure>
+                <img src="/riset/vggt-historical-site-reconstruction/data-diponegoro.webp" alt="Pangeran Diponegoro statue" loading="lazy" width="900" height="1200">
+                <figcaption>Diponegoro</figcaption>
+            </figure>
+            <figure>
+                <img src="/riset/vggt-historical-site-reconstruction/data-monas-external.webp" alt="External aerial photo of Monas" loading="lazy" width="900" height="1200">
+                <figcaption>Monas, external photo</figcaption>
+            </figure>
+        </div>
+
+        <h3>Input frames</h3>
+        <p class="mt-4">
+            What VGGT sees: 15 frames per subject, the sharpest of each interval, in walking order.
+            Diponegoro fills the frame. Bundaran HI and Monas are mostly sky, plaza, and lights.
+        </p>
+
+        <p class="mt-6 font-sans font-bold">Diponegoro</p>
+        <div class="mt-2 grid grid-cols-5 gap-2">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/diponegoro/001.webp" alt="Diponegoro, frame 1" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/diponegoro/002.webp" alt="Diponegoro, frame 2" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/diponegoro/003.webp" alt="Diponegoro, frame 3" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/diponegoro/004.webp" alt="Diponegoro, frame 4" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/diponegoro/005.webp" alt="Diponegoro, frame 5" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/diponegoro/006.webp" alt="Diponegoro, frame 6" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/diponegoro/007.webp" alt="Diponegoro, frame 7" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/diponegoro/008.webp" alt="Diponegoro, frame 8" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/diponegoro/009.webp" alt="Diponegoro, frame 9" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/diponegoro/010.webp" alt="Diponegoro, frame 10" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/diponegoro/011.webp" alt="Diponegoro, frame 11" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/diponegoro/012.webp" alt="Diponegoro, frame 12" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/diponegoro/013.webp" alt="Diponegoro, frame 13" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/diponegoro/014.webp" alt="Diponegoro, frame 14" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/diponegoro/015.webp" alt="Diponegoro, frame 15" loading="lazy" width="480" height="853">
+        </div>
+
+        <p class="mt-6 font-sans font-bold">Bundaran HI</p>
+        <div class="mt-2 grid grid-cols-5 gap-2">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/bundaran-hi/001.webp" alt="Bundaran HI, frame 1" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/bundaran-hi/002.webp" alt="Bundaran HI, frame 2" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/bundaran-hi/003.webp" alt="Bundaran HI, frame 3" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/bundaran-hi/004.webp" alt="Bundaran HI, frame 4" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/bundaran-hi/005.webp" alt="Bundaran HI, frame 5" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/bundaran-hi/006.webp" alt="Bundaran HI, frame 6" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/bundaran-hi/007.webp" alt="Bundaran HI, frame 7" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/bundaran-hi/008.webp" alt="Bundaran HI, frame 8" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/bundaran-hi/009.webp" alt="Bundaran HI, frame 9" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/bundaran-hi/010.webp" alt="Bundaran HI, frame 10" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/bundaran-hi/011.webp" alt="Bundaran HI, frame 11" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/bundaran-hi/012.webp" alt="Bundaran HI, frame 12" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/bundaran-hi/013.webp" alt="Bundaran HI, frame 13" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/bundaran-hi/014.webp" alt="Bundaran HI, frame 14" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/bundaran-hi/015.webp" alt="Bundaran HI, frame 15" loading="lazy" width="480" height="853">
+        </div>
+
+        <p class="mt-6 font-sans font-bold">Monas</p>
+        <div class="mt-2 grid grid-cols-5 gap-2">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/monas/001.webp" alt="Monas, frame 1" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/monas/002.webp" alt="Monas, frame 2" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/monas/003.webp" alt="Monas, frame 3" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/monas/004.webp" alt="Monas, frame 4" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/monas/005.webp" alt="Monas, frame 5" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/monas/006.webp" alt="Monas, frame 6" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/monas/007.webp" alt="Monas, frame 7" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/monas/008.webp" alt="Monas, frame 8" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/monas/009.webp" alt="Monas, frame 9" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/monas/010.webp" alt="Monas, frame 10" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/monas/011.webp" alt="Monas, frame 11" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/monas/012.webp" alt="Monas, frame 12" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/monas/013.webp" alt="Monas, frame 13" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/monas/014.webp" alt="Monas, frame 14" loading="lazy" width="480" height="853">
+            <img src="/riset/vggt-historical-site-reconstruction/frames/monas/015.webp" alt="Monas, frame 15" loading="lazy" width="480" height="853">
+        </div>
+
+        <p class="mt-8">The raw walk-around videos, trimmed:</p>
+        <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <figure>
+                <video src="/riset/vggt-historical-site-reconstruction/walk-bundaran-hi.mp4" controls muted loop playsinline preload="metadata"></video>
+                <figcaption>Bundaran HI</figcaption>
+            </figure>
+            <figure>
+                <video src="/riset/vggt-historical-site-reconstruction/walk-monas.mp4" controls muted loop playsinline preload="metadata"></video>
+                <figcaption>Monas</figcaption>
+            </figure>
+            <figure>
+                <video src="/riset/vggt-historical-site-reconstruction/walk-diponegoro.mp4" controls muted loop playsinline preload="metadata"></video>
+                <figcaption>Diponegoro</figcaption>
+            </figure>
+        </div>
+
+        <h3>Color normalization</h3>
+        <p class="mt-4">
+            Same frame, before and after histogram matching. It only evens out exposure and white balance.
+            Shapes and shadows stay the same.
+        </p>
+        <div class="mt-8 grid grid-cols-2 md:grid-cols-6 gap-2">
+            <figure>
+                <img src="/riset/vggt-historical-site-reconstruction/colornorm-diponegoro-plain.webp" alt="Diponegoro, plain" loading="lazy" width="720" height="1280">
+                <figcaption>Diponegoro, plain</figcaption>
+            </figure>
+            <figure>
+                <img src="/riset/vggt-historical-site-reconstruction/colornorm-diponegoro-normalized.webp" alt="Diponegoro, normalized" loading="lazy" width="720" height="1280">
+                <figcaption>Diponegoro, normalized</figcaption>
+            </figure>
+            <figure>
+                <img src="/riset/vggt-historical-site-reconstruction/colornorm-bundaran-hi-plain.webp" alt="Bundaran HI, plain" loading="lazy" width="720" height="1280">
+                <figcaption>Bundaran HI, plain</figcaption>
+            </figure>
+            <figure>
+                <img src="/riset/vggt-historical-site-reconstruction/colornorm-bundaran-hi-normalized.webp" alt="Bundaran HI, normalized" loading="lazy" width="720" height="1280">
+                <figcaption>Bundaran HI, normalized</figcaption>
+            </figure>
+            <figure>
+                <img src="/riset/vggt-historical-site-reconstruction/colornorm-monas-plain.webp" alt="Monas, plain" loading="lazy" width="720" height="1280">
+                <figcaption>Monas, plain</figcaption>
+            </figure>
+            <figure>
+                <img src="/riset/vggt-historical-site-reconstruction/colornorm-monas-normalized.webp" alt="Monas, normalized" loading="lazy" width="720" height="1280">
+                <figcaption>Monas, normalized</figcaption>
+            </figure>
+        </div>
+
+        <h3>Pipeline</h3>
+        <pre class="mermaid my-8 flex justify-center" set:text={`flowchart TB
+    A["Walk-around video"] --> B["Pick sharpest frames"]
+    B --> C["Color normalization<br/>(optional)"]
+    C --> D["Sky removal<br/>(optional, Monas only)"]
+    D --> E["VGGT: depth + cameras"]
+    E --> F["Unproject, keep top 50% confidence"]
+    F --> G["Clean point cloud"]
+    G --> H["Poisson mesh"]
+    H --> I["GLB"]`}></pre>
+
+        <h4>1. Frame sampling</h4>
+        <p>
+            Split the video into equal intervals and keep the sharpest frame of each. Sharpness is the variance
+            of the Laplacian over all pixels <M is:raw>\Omega</M>:
+        </p>
+        <M block is:raw>L = \frac{\partial^2 I}{\partial x^2} + \frac{\partial^2 I}{\partial y^2}, \qquad \text{score} = \frac{1}{|\Omega|} \sum_{p \in \Omega} \big( L(p) - \bar{L} \big)^2</M>
+        <p>The Laplacian responds to edges. A sharp frame has many strong edges, so its variance is high; blur flattens it.</p>
+        <Code lang="python" theme="github-light" code={`step = total // COUNT
+
+for i in range(total):
+    ok, frame = cap.read()
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    score = cv2.Laplacian(gray, cv2.CV_64F).var()
+
+    if score > best_score:
+        best, best_score = frame, score
+
+    if (i + 1) % step == 0:
+        cv2.imwrite(f"{OUT}/{n:03d}.png", best)
+        best, best_score = None, 0`} />
+        <p>For 15 frames of Bundaran HI, that is one pick per 928 frames.</p>
+
+        <h4>2. Joining the Monas clips</h4>
+        <p>The three clips are joined into one 1080 × 1920 video. The third clip is reversed.</p>
+
+        <h4>3. Color normalization</h4>
+        <p>
+            Every frame's colors are remapped to match the middle frame. Per channel, with <M is:raw>F</M> the
+            cumulative histogram:
+        </p>
+        <M block is:raw>v' = F_{\text{ref}}^{-1}\big( F_{\text{src}}(v) \big)</M>
+        <p>A value at the 30th percentile of the frame moves to the 30th percentile of the reference. Only color changes; geometry and shadows stay.</p>
+        <Code lang="python" theme="github-light" code={`reference = frames[len(frames) // 2]
+result = match_histograms(image, reference, channel_axis=-1)`} />
+
+        <h4>4. VGGT</h4>
+        <Code lang="python" theme="github-light" code={`model = VGGT.from_pretrained("facebook/VGGT-1B").to("cuda").eval()
+model.track_head = None
+model.point_head = None
+
+images = load_and_preprocess_images(paths, mode="pad")
+with torch.autocast("cuda", dtype=torch.bfloat16):
+    pred = model(images)
+
+extr, intr = pose_encoding_to_extri_intri(pred["pose_enc"], images.shape[-2:])
+depth = pred["depth"]
+conf = pred["depth_conf"]`} />
+        <ul class="list-disc pl-6 space-y-1">
+            <li><code>mode="pad"</code> pads the short side to a square, so nothing is cropped.</li>
+            <li>bfloat16 halves memory with little loss in accuracy.</li>
+            <li>The track and point heads are dropped. The mesh only needs depth and cameras.</li>
+        </ul>
+
+        <h4>5. Depth to points</h4>
+        <Code lang="python" theme="github-light" code={`pts = unproject_depth_map_to_point_map(depth, extr, intr)
+keep = conf > np.percentile(conf, 50)
+points, colors = pts[keep], rgb[keep]`} />
+        <p>
+            Instead of a fixed <M is:raw>\tau</M>, I set it to the median confidence over all pixels of all photos,
+            <M is:raw>\tau = \operatorname{median}(\Sigma^{D})</M>, which keeps the most confident half.
+        </p>
+
+        <h4>6. Sky removal (Monas only)</h4>
+        <p>
+            A sky segmentation model scores every pixel. They are painted white before VGGT and dropped from
+            the point cloud after. Input is normalized with ImageNet statistics, the output rescaled to 0–255:
+        </p>
+        <M block is:raw>x' = \frac{x - \mu}{\sigma}, \qquad s' = 255 \cdot \frac{s - \min s}{\max s - \min s}, \qquad \text{sky} \iff s' \ge 32</M>
+        <Code lang="python" theme="github-light" code={`sky_session = onnxruntime.InferenceSession("skyseg.onnx")
+
+def not_sky(img):
+    x = cv2.resize(img, (320, 320))
+    x = (x - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]
+    out = sky_session.run(None, {"input": x})[0]
+    out = (out - out.min()) / (out.max() - out.min()) * 255
+    return cv2.resize(out, (w, h)) < 32
+
+sky = ~np.stack([not_sky(im) for im in images.permute(0, 2, 3, 1).cpu().numpy()])
+images = images.masked_fill(torch.from_numpy(sky).to(images.device)[:, None], 1.0)
+pred = model(images)
+keep &= ~sky`} />
+
+        <h4>7. Point-to-camera direction</h4>
+        <Code lang="python" theme="github-light" code={`cams = -np.einsum("sji,sj->si", R, t)
+view = (cams[:, None, None] - pts)[keep]`} />
+        <p>
+            A camera center satisfies <M is:raw>R\mathbf{C} + \mathbf{t} = \mathbf{0}</M>,
+            so <M is:raw>\mathbf{C} = -R^{\top}\mathbf{t}</M>. This direction tells which side of the surface faces out.
+        </p>
+
+        <h4>8. Cleaning</h4>
+        <Code lang="python" theme="github-light" code={`pcd = pcd.voxel_down_sample(size / 1000)
+pcd, _ = pcd.remove_statistical_outlier(20, 2.0)`} />
+        <p>
+            Points inside the same cube, 1/1000 of the scene size, are merged into one. Then, for each point
+            <M is:raw>k</M>, the mean distance to its 20 nearest neighbors:
+        </p>
+        <M block is:raw>\bar{d}_k = \frac{1}{20} \sum_{j \in \mathcal{N}_{20}(k)} \| \mathbf{p}_k - \mathbf{p}_j \|, \qquad \text{drop } k \text{ if } \bar{d}_k > \mu + 2\sigma</M>
+        <p><M is:raw>\mu, \sigma</M> are the mean and standard deviation of <M is:raw>\bar{d}</M> over all points. Floating specks are far from their neighbors, so they go.</p>
+
+        <h4>9. Mesh</h4>
+        <Code lang="python" theme="github-light" code={`pcd.estimate_normals()
+n[(n * view).sum(1) < 0] *= -1
+
+mesh, dens = create_from_point_cloud_poisson(pcd, depth=9)
+mesh.remove_vertices_by_mask(dens < np.quantile(dens, 0.05))
+mesh = mesh.crop(pcd.get_axis_aligned_bounding_box())`} />
+        <p>
+            A surface seen by a camera must face it. So with <M is:raw>\mathbf{v}</M> the point-to-camera direction:
+        </p>
+        <M block is:raw>\mathbf{n} \cdot \mathbf{v} < 0 \quad\Longrightarrow\quad \mathbf{n} \leftarrow -\mathbf{n}</M>
+        <p>
+            Poisson reconstruction looks for an indicator function <M is:raw>\chi</M> (1 inside, 0 outside) whose gradient
+            matches the oriented normals <M is:raw>\mathbf{V}</M>:
+        </p>
+        <M block is:raw>\min_{\chi} \int \big\| \nabla \chi - \mathbf{V} \big\|^2 \quad\Longleftrightarrow\quad \Delta \chi = \nabla \cdot \mathbf{V}</M>
+        <p>
+            The surface is a level set of <M is:raw>\chi</M>, solved on a <M is:raw>2^9 = 512</M> grid per side.
+            Poisson also invents surface where there is no data, so vertices whose point density is in the
+            lowest 5% are removed and the mesh is cropped to the point cloud's bounding box.
+        </p>
+
+        <h4>10. Export</h4>
+        <Code lang="python" theme="github-light" code={`vertices * [1, -1, -1]`} />
+        <p>OpenCV is y-down, z-forward. glTF is y-up, z-back. The flip is:</p>
+        <M block is:raw>\operatorname{diag}(1, -1, -1) = R_x(180^\circ), \qquad \det = +1</M>
+        <p>A 180° turn about <M is:raw>x</M>, not a mirror. The model is only rotated upright, never flipped inside out.</p>
+
+        <h3>How results were judged</h3>
+        <p class="mt-4">
+            A run is usable (✓) if the subject is recognizable as one connected shape. To check my judgment, an open
+            <a href="https://forms.gle/Nitq2gB5fBHvXCpy9" class="underline" target="_blank">questionnaire</a>
+            asks per model: is it recognizable, and how good are its shape, completeness, and cleanliness (1–5).
+        </p>
+
+        <h3>Runs</h3>
+        <p class="mt-4">Columns are frame counts. ✓ worked, <span class="text-red-600">✗</span> failed, – not run.</p>
+        <div class="overflow-x-auto">
+            <table class="text-center">
+                <tr><th class="text-left">Plain</th><th>15</th><th>30</th><th>60</th><th>120</th><th>240</th><th>360</th></tr>
+                <tr><td class="text-left">Bundaran HI</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td></tr>
+                <tr><td class="text-left">Monas</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td></tr>
+                <tr><td class="text-left">Diponegoro</td><td>✓</td><td class="bg-green-200">✓ good</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td></tr>
+                <tr><th class="text-left">Color normalized</th><th>15</th><th>30</th><th>60</th><th>120</th><th>240</th><th>360</th></tr>
+                <tr><td class="text-left">Bundaran HI</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td><td>–</td><td>–</td></tr>
+                <tr><td class="text-left">Monas</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td><td>–</td><td>–</td></tr>
+                <tr><td class="text-left">Diponegoro</td><td class="bg-green-600 text-white">✓ best</td><td>✓</td><td>✓</td><td>✓</td><td>–</td><td>–</td></tr>
+                <tr><th class="text-left">Normalized + sky removal</th><th>15</th><th>30</th><th>60</th><th>120</th><th colspan="2"></th></tr>
+                <tr><td class="text-left">Monas</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td><td colspan="2"></td></tr>
+                <tr><th class="text-left">Sky removal + external</th><th>4 + 59</th><th>60 + 59</th><th>60 + 59 N</th><th>4 + 59 N</th><th colspan="2"></th></tr>
+                <tr><td class="text-left">Monas</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td><td class="fail">✗</td><td colspan="2"></td></tr>
+            </table>
+        </div>
+        <p class="mt-4 text-base">
+            "4 + 59" means 4 video frames plus 59 external photos. N means color normalized.
+            Most runs used an NVIDIA L40. 240 frames and up needed an A100 (80 GB).
+        </p>
+
+        <h3>Every run in 3D</h3>
+        <figure class="mt-4">
+            <model-viewer
+                id="run-viewer"
+                src="/riset/vggt-historical-site-reconstruction/runs/norm/diponegoro-15.glb"
+                alt="Selected run"
+                loading="lazy" camera-controls interaction-prompt="none"
+                class="w-full h-[28rem] bg-gray-100"
+            ></model-viewer>
+            <figcaption id="run-label">Diponegoro, color normalized, 15 frames</figcaption>
+        </figure>
+
+        <div class="runs mt-6 space-y-6 font-sans text-sm">
+            <div data-variant="plain">
+                <p class="font-bold">Plain</p>
+                <div data-subject="Diponegoro">
+                    <span>Diponegoro</span>
+                    <button type="button" data-run="plain/diponegoro-15">15</button>
+                    <button type="button" data-run="plain/diponegoro-30">30</button>
+                    <button type="button" data-run="plain/diponegoro-60">60</button>
+                    <button type="button" data-run="plain/diponegoro-120">120</button>
+                    <button type="button" data-run="plain/diponegoro-240">240</button>
+                    <button type="button" data-run="plain/diponegoro-360">360</button>
+                    <button type="button" data-run="plain/diponegoro-480">480</button>
+                </div>
+                <div data-subject="Bundaran HI">
+                    <span>Bundaran HI</span>
+                    <button type="button" data-run="plain/hi-15">15</button>
+                    <button type="button" data-run="plain/hi-30">30</button>
+                    <button type="button" data-run="plain/hi-60">60</button>
+                    <button type="button" data-run="plain/hi-120">120</button>
+                    <button type="button" data-run="plain/hi-240">240</button>
+                    <button type="button" data-run="plain/hi-360">360</button>
+                    <button type="button" data-run="plain/hi-480">480</button>
+                </div>
+                <div data-subject="Monas">
+                    <span>Monas</span>
+                    <button type="button" data-run="plain/monas-15">15</button>
+                    <button type="button" data-run="plain/monas-30">30</button>
+                    <button type="button" data-run="plain/monas-60">60</button>
+                    <button type="button" data-run="plain/monas-120">120</button>
+                    <button type="button" data-run="plain/monas-240">240</button>
+                    <button type="button" data-run="plain/monas-360">360</button>
+                    <button type="button" data-run="plain/monas-480">480</button>
+                </div>
+            </div>
+            <div data-variant="color normalized">
+                <p class="font-bold">Color normalized</p>
+                <div data-subject="Diponegoro">
+                    <span>Diponegoro</span>
+                    <button type="button" data-run="norm/diponegoro-15" data-active>15</button>
+                    <button type="button" data-run="norm/diponegoro-30">30</button>
+                    <button type="button" data-run="norm/diponegoro-60">60</button>
+                    <button type="button" data-run="norm/diponegoro-120">120</button>
+                </div>
+                <div data-subject="Bundaran HI">
+                    <span>Bundaran HI</span>
+                    <button type="button" data-run="norm/hi-15">15</button>
+                    <button type="button" data-run="norm/hi-30">30</button>
+                    <button type="button" data-run="norm/hi-60">60</button>
+                    <button type="button" data-run="norm/hi-120">120</button>
+                </div>
+                <div data-subject="Monas">
+                    <span>Monas</span>
+                    <button type="button" data-run="norm/monas-15">15</button>
+                    <button type="button" data-run="norm/monas-30">30</button>
+                    <button type="button" data-run="norm/monas-60">60</button>
+                    <button type="button" data-run="norm/monas-120">120</button>
+                </div>
+            </div>
+            <div data-variant="color normalized + sky removal">
+                <p class="font-bold">Color normalized + sky removal</p>
+                <div data-subject="Monas">
+                    <span>Monas</span>
+                    <button type="button" data-run="norm-sky/monas-15">15</button>
+                    <button type="button" data-run="norm-sky/monas-30">30</button>
+                    <button type="button" data-run="norm-sky/monas-60">60</button>
+                    <button type="button" data-run="norm-sky/monas-120">120</button>
+                </div>
+            </div>
+            <div data-variant="sky removal + external photos">
+                <p class="font-bold">Sky removal + external photos</p>
+                <div data-subject="Monas">
+                    <span>Monas</span>
+                    <button type="button" data-run="sky-ext/monas-4+59">4 + 59</button>
+                    <button type="button" data-run="sky-ext/monas-60+59">60 + 59</button>
+                    <button type="button" data-run="sky-ext/monas-60+59-n">60 + 59 N</button>
+                    <button type="button" data-run="sky-ext/monas-4+59-n">4 + 59 N</button>
+                </div>
+            </div>
+        </div>
+
+        <h3>More frames did not help</h3>
+        <p class="mt-4">
+            Diponegoro worked at every frame count, but going from 15 to 360 frames brought more floating
+            fragments and washed-out patches. The two best runs use 15 and 30 frames.
+        </p>
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
+            <figure>
+                <img src="/riset/vggt-historical-site-reconstruction/diponegoro-15.webp" alt="Diponegoro from 15 frames" loading="lazy" width="1200" height="900">
+                <figcaption>15 frames</figcaption>
+            </figure>
+            <figure>
+                <img src="/riset/vggt-historical-site-reconstruction/diponegoro-60.webp" alt="Diponegoro from 60 frames" loading="lazy" width="1200" height="900">
+                <figcaption>60 frames</figcaption>
+            </figure>
+            <figure>
+                <img src="/riset/vggt-historical-site-reconstruction/diponegoro-360.webp" alt="Diponegoro from 360 frames" loading="lazy" width="1200" height="900">
+                <figcaption>360 frames</figcaption>
+            </figure>
+        </div>
+
+        <h3>Failures: Bundaran HI and Monas</h3>
+        <ul class="mt-4 list-disc pl-6 space-y-1">
+            <li><strong>Bundaran HI:</strong> disconnected patches that look nothing like the monument.</li>
+            <li><strong>Monas:</strong> the obelisk is missing. Only the grass and plaza get built.</li>
+            <li><strong>Both:</strong> the walk covers 360°, but the result covers only one sector.</li>
+        </ul>
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <figure>
+                <model-viewer src="/riset/vggt-historical-site-reconstruction/runs/plain/hi-30.glb" alt="Bundaran HI, plain, 30 frames" loading="lazy" camera-controls auto-rotate class="w-full h-72 bg-gray-100"></model-viewer>
+                <figcaption>Bundaran HI, plain, 30 frames</figcaption>
+            </figure>
+            <figure>
+                <model-viewer src="/riset/vggt-historical-site-reconstruction/runs/norm/hi-120.glb" alt="Bundaran HI, color normalized, 120 frames" loading="lazy" camera-controls auto-rotate class="w-full h-72 bg-gray-100"></model-viewer>
+                <figcaption>Bundaran HI, color normalized, 120 frames</figcaption>
+            </figure>
+            <figure>
+                <model-viewer src="/riset/vggt-historical-site-reconstruction/runs/plain/monas-30.glb" alt="Monas, plain, 30 frames" loading="lazy" camera-controls auto-rotate class="w-full h-72 bg-gray-100"></model-viewer>
+                <figcaption>Monas, plain, 30 frames</figcaption>
+            </figure>
+            <figure>
+                <model-viewer src="/riset/vggt-historical-site-reconstruction/runs/norm/monas-15.glb" alt="Monas, color normalized, 15 frames" loading="lazy" camera-controls auto-rotate class="w-full h-72 bg-gray-100"></model-viewer>
+                <figcaption>Monas, color normalized, 15 frames</figcaption>
+            </figure>
+        </div>
+
+        <h3>Extra attempts on Monas</h3>
+        <p class="mt-4">
+            The sky fills every Monas frame, so I removed it. Then I added the 59 external photos for more views.
+            Both still failed.
+        </p>
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+            <figure>
+                <img src="/riset/vggt-historical-site-reconstruction/monas-sky-removed-15.webp" alt="Monas with sky removal, 15 frames" loading="lazy" width="1099" height="824">
+                <figcaption>Sky removed, 15 frames. Ground only; the obelisk is a smear.</figcaption>
+            </figure>
+            <figure>
+                <img src="/riset/vggt-historical-site-reconstruction/monas-sky-removed-external.webp" alt="Monas with sky removal and external photos" loading="lazy" width="933" height="699">
+                <figcaption>Sky removed + external photos. Several obelisks stacked together.</figcaption>
+            </figure>
+        </div>
+
+        <h3>Why it likely failed</h3>
+        <p class="mt-4">These are guesses, not tested causes.</p>
+        <ul class="mt-4 list-disc pl-6 space-y-3">
+            <li>
+                <strong>Too much sky and empty plaza.</strong> Sky has no texture and no parallax, and the monument
+                fills only a small part of each frame. The textured grass nearby gets built; the obelisk does not.
+                But removing the sky did not help, so the sky alone does not explain it.
+            </li>
+            <li>
+                <strong>The cameras never close the ring.</strong> The result covers one sector, so frames from
+                the far side were stacked onto the near side. The monument probably looks too similar from many sides.
+            </li>
+            <li>
+                <strong>Weak parallax.</strong> From <M is:raw>Z = fB/d</M>, a far subject gives a small shift
+                <M is:raw>d</M>, and depth error grows with <M is:raw>Z^2/(fB)</M>. The top of a tall, distant
+                monument barely moves, so its depth is the least reliable.
+            </li>
+            <li>
+                <strong>Plain surfaces.</strong> The smooth obelisk shaft looks the same from many angles,
+                so matching is ambiguous.
+            </li>
+            <li>
+                <strong>Inconsistent external photos.</strong> They come from different cameras, lenses, times,
+                and edits. VGGT does not model lens distortion, and histogram matching fixes color, not lighting
+                or shadows.
+            </li>
+        </ul>
+
+        <h3>Why Diponegoro worked</h3>
+        <p class="mt-4">
+            The statue is close, fills the frame, has rich texture, and walking around it gives strong parallax.
+            The best run used only 15 frames, inside the 2–24 range VGGT was trained on.
+        </p>
+
+        <h3>Conclusions</h3>
+        <ol class="mt-4 list-decimal pl-6 space-y-1">
+            <li>VGGT replaces SfM + MVS with one forward pass. Unprojection and confidence filtering turn its output into a point cloud.</li>
+            <li>A working pipeline from phone video to GLB mesh was built.</li>
+            <li>Only the Diponegoro statue gave a usable model, best with 15 color-normalized frames.</li>
+            <li>Bundaran HI and Monas failed in every setup. More frames, sky removal, and external photos did not help.</li>
+        </ol>
+
+        <h3>Next steps</h3>
+        <ol class="mt-4 list-decimal pl-6 space-y-1">
+            <li>Test each failure guess: crop frames so the monument fills them, film closer, film from different heights.</li>
+            <li>Add bundle adjustment after VGGT.</li>
+            <li>Compare against COLMAP on the same frames.</li>
+            <li>Add a number, e.g. reprojection error.</li>
+        </ol>
+
+        <h3>Stack</h3>
+        <p class="mt-4">
+            Python and Jupyter. PyTorch for VGGT-1B in bfloat16. OpenCV for video and sharpness, scikit-image for
+            histogram matching, ONNX Runtime for sky segmentation, NumPy for the geometry, Open3D for cleaning and meshing.
+            NVIDIA L40 for most runs, A100 (80 GB) for 240 frames and up, because global attention cost grows with
+            <M is:raw>N^2</M>.
+        </p>
+    </section>
+
+    <section id="report">
+        <h3>Full report (PDF, Indonesian)</h3>
+        <p class="mt-4">
+            The internship report this page is based on. <a href="/riset/vggt-historical-site-reconstruction/laporan-kp.pdf" class="underline" target="_blank">Open in a new tab</a> or <a href="/riset/vggt-historical-site-reconstruction/laporan-kp.pdf" class="underline" download>download</a>.
+        </p>
+        <object data="/riset/vggt-historical-site-reconstruction/laporan-kp.pdf#view=FitH" type="application/pdf" class="mt-4 w-full h-[85vh] border bg-gray-100">
+            <p class="p-4 text-base">
+                This browser cannot show the PDF.
+                <a href="/riset/vggt-historical-site-reconstruction/laporan-kp.pdf" class="underline" target="_blank">Open it here</a>.
+            </p>
+        </object>
+    </section>
+
+    <section>
+        <h3>Symbols</h3>
+        <p class="mt-4 text-base text-gray-600">Only the less common ones.</p>
+        <table class="text-base">
+            <tr><th class="w-1/4">Symbol</th><th>Meaning</th></tr>
+            <tr><td><M is:raw>\pi</M></td><td>perspective division: divide by depth</td></tr>
+            <tr><td><M is:raw>c_x, c_y</M></td><td>principal point, where the optical axis hits the image</td></tr>
+            <tr><td><M is:raw>K_i</M></td><td>lens matrix of photo <M is:raw>i</M>; <M is:raw>K^{-1}</M> turns a pixel into a viewing direction</td></tr>
+            <tr><td><M is:raw>\mathbf{g}_i</M></td><td>camera of photo <M is:raw>i</M>: quaternion (4), translation (3), field of view (2)</td></tr>
+            <tr><td><M is:raw>m, n</M></td><td>patch tokens and all tokens per photo, <M is:raw>n = 1 + 4 + m</M></td></tr>
+            <tr><td><M is:raw>\mathbf{t}^{I}_i, \mathbf{t}^{g}_i, \mathbf{t}^{R}_i</M></td><td>patch, camera, and register tokens of photo <M is:raw>i</M></td></tr>
+            <tr><td><M is:raw>Q, K, V</M></td><td>query, key, value in attention. This <M is:raw>K</M> is not the lens matrix</td></tr>
+            <tr><td><M is:raw>\Sigma^{D}_i, \Sigma^{P}_i</M></td><td>per-pixel confidence for depth and point map</td></tr>
+            <tr><td><M is:raw>T_i</M></td><td>tracking features, one vector per pixel</td></tr>
+            <tr><td><M is:raw>\tau</M></td><td>confidence threshold for keeping a point</td></tr>
+            <tr><td><M is:raw>\rho</M></td><td>robust function (Huber) that dampens large errors</td></tr>
+            <tr><td><M is:raw>\epsilon</M></td><td>Huber threshold between quadratic and linear</td></tr>
+            <tr><td><M is:raw>\lambda, \alpha</M></td><td>loss weights: track loss, and uncertainty cost</td></tr>
+            <tr><td><M is:raw>s</M></td><td>scale factor: mean distance of true points from the origin</td></tr>
+        </table>
+    </section>
+
+    <section>
+        <h3>Acknowledgments</h3>
+        <p class="mt-4">
+            Thanks to <a href="https://www.linkedin.com/in/ikhsanul-habibie-b15892312/" class="underline" target="_blank">Dr.-Ing. Ikhsanul Habibie</a>
+            (<a href="mailto:abie.ikhsan@gmail.com" class="underline">abie.ikhsan@gmail.com</a>) for supervising this work,
+            and to <a href="https://frontiers.ui.ac.id/mlcv/" class="underline" target="_blank">MLCV Lab, Fasilkom UI</a>
+            for taking me in as a research assistant, 24 August to 12 November 2026.
+            Thanks also to <a href="mailto:amirrizki.ar@gmail.com" class="underline">Muhammad Amir Rizki Hidayat</a>
+            for helping collect the dataset.
+        </p>
+
+        <h3>References</h3>
+        <ul class="mt-4 list-disc pl-6 space-y-1">
+            <li><a href="https://arxiv.org/abs/2503.11651" class="underline">Wang et al., "VGGT: Visual Geometry Grounded Transformer", CVPR 2025</a> (<a href="https://vgg-t.github.io" class="underline">project page</a>, <a href="https://github.com/facebookresearch/vggt" class="underline">code</a>)</li>
+            <li><a href="https://github.com/alphasuthamedia/vggt" class="underline">This experiment: data, notebooks, and pipeline</a></li>
+        </ul>
+
+        <p class="mt-6 font-sans text-base font-bold">Background (start here if the paper is hard to follow; it was for me too)</p>
+        <ul class="mt-2 list-disc pl-6 space-y-1">
+            <li>Hartley &amp; Zisserman, <em>Multiple View Geometry in Computer Vision</em>, 2nd ed., 2004</li>
+            <li>Schönberger &amp; Frahm, "Structure-from-Motion Revisited", CVPR 2016</li>
+            <li>Schönberger et al., "Pixelwise View Selection for Unstructured Multi-View Stereo", ECCV 2016</li>
+            <li>Triggs et al., "Bundle Adjustment: A Modern Synthesis", 2000</li>
+            <li><a href="https://arxiv.org/abs/1706.03762" class="underline">Vaswani et al., "Attention Is All You Need", NeurIPS 2017</a></li>
+            <li><a href="https://arxiv.org/abs/2304.07193" class="underline">Oquab et al., "DINOv2", TMLR 2024</a></li>
+            <li><a href="https://arxiv.org/abs/2309.16588" class="underline">Darcet et al., "Vision Transformers Need Registers", ICLR 2024</a></li>
+            <li><a href="https://arxiv.org/abs/2103.13413" class="underline">Ranftl et al., "Vision Transformers for Dense Prediction", ICCV 2021</a></li>
+            <li><a href="https://arxiv.org/abs/2307.07635" class="underline">Karaev et al., "CoTracker", ECCV 2024</a></li>
+            <li>Huber, "Robust Estimation of a Location Parameter", 1964</li>
+        </ul>
+
+        <p class="mt-6 font-sans text-base font-bold">Pipeline</p>
+        <ul class="mt-2 list-disc pl-6 space-y-1">
+            <li>Pech-Pacheco et al., "Diatom Autofocusing in Brightfield Microscopy", ICPR 2000 (variance of Laplacian)</li>
+            <li>Gonzalez &amp; Woods, <em>Digital Image Processing</em>, 4th ed., 2018 (histogram matching)</li>
+            <li><a href="https://huggingface.co/JianyuanWang/skyseg" class="underline">skyseg (ONNX)</a></li>
+            <li><a href="https://arxiv.org/abs/1801.09847" class="underline">Zhou et al., "Open3D", 2018</a></li>
+            <li>Kazhdan &amp; Hoppe, "Screened Poisson Surface Reconstruction", ACM TOG 2013</li>
+        </ul>
+    </section>
+
+</article>
+</App>
+
+<style>
+    @reference "../../styles/global.css";
+
+    h2 { @apply mt-6 font-sans text-2xl font-bold; }
+    h3 { @apply mt-12 font-sans text-xl font-bold; }
+    h4 { @apply mt-8 mb-2 font-sans font-bold; }
+    figcaption { @apply mt-2 text-base text-gray-600; }
+    img, video { @apply h-auto w-full bg-gray-100; }
+    code { @apply font-mono text-base; }
+    table { @apply mt-4 w-full border text-base; }
+    th, td { @apply border p-2 text-left; }
+    th { @apply bg-gray-100; }
+    .fail { @apply text-red-600; }
+    .text-center th, .text-center td { @apply text-center; }
+    .text-center .text-left { @apply text-left; }
+    :global(.astro-code) { @apply my-4 p-4 text-sm leading-snug; }
+
+    .runs button { @apply border border-gray-300 px-3 py-1 hover:bg-gray-100; }
+    .runs button[data-active] { @apply bg-black text-white; }
+    .runs [data-subject] { @apply mt-2 flex flex-wrap items-center gap-2; }
+    .runs [data-subject] span { @apply w-28 text-gray-600; }
+
+    @keyframes ganti-warna {
+        0%   { background-color: #96f27d; }
+        20%  { background-color: #edbe77; }
+        40%  { background-color: #ffee00; }
+        60%  { background-color: #00ff66; }
+        80%  { background-color: #00ccff; }
+        100% { background-color: #a4ed55; }
+    }
+    .warna-berganti { animation: ganti-warna 3s linear infinite; }
+</style>
+
+<script>
+    import '@google/model-viewer';
+    import '@/scripts/mermaid.js';
+
+    const viewer = document.querySelector<HTMLElement & { src: string }>('#run-viewer')!;
+    const label = document.querySelector<HTMLElement>('#run-label')!;
+    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-run]');
+
+    for (const button of buttons) {
+        button.addEventListener('click', () => {
+            buttons.forEach((b) => b.removeAttribute('data-active'));
+            button.setAttribute('data-active', '');
+
+            const subject = button.closest<HTMLElement>('[data-subject]')!.dataset.subject;
+            const variant = button.closest<HTMLElement>('[data-variant]')!.dataset.variant;
+            viewer.src = `/riset/vggt-historical-site-reconstruction/runs/${button.dataset.run}.glb`;
+            label.textContent = `${subject}, ${variant}, ${button.textContent} frames`;
+        });
+    }
+</script>
