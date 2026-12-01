@@ -7,7 +7,6 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   compressHTML: false,
   site: "https://warok.id",
-
   vite: {
     plugins: [tailwindcss()],
   },
